@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { api } from '@/services/api'
 import { useAuth } from '@/stores/auth'
-import type { AlertCorridor, AlertPreferences, AlertPushStatus } from '@/types'
+import type { AlertCorridor, AlertPreferences, AlertPushStatus, TripBrief } from '@/types'
 import { announce } from '@/utils/announce'
 import { PROFILE_LABEL } from '@/utils/format'
 import { pushSupported, SW_PATH, urlBase64ToUint8Array } from '@/utils/push'
@@ -13,6 +13,52 @@ const PREFS: { key: keyof AlertPreferences; label: string }[] = [
   { key: 'notify_outages', label: 'Out-of-service features' },
   { key: 'notify_route_changes', label: 'Route changes' },
 ]
+
+const BRIEF_STATUS: Record<TripBrief['status'], string> = {
+  clear: 'Clear',
+  caution: 'Check before you set out',
+  blocked: 'Blocked right now',
+}
+
+/** Result of "Check this walk now". Read-only: nothing is saved or sent. */
+function TripBriefResult({ brief }: { brief: TripBrief }) {
+  const walk =
+    brief.distance_m !== null && brief.duration_min !== null
+      ? `Walk: ${Math.round(brief.distance_m)} m, about ${Math.round(brief.duration_min)} min.`
+      : null
+  return (
+    <div role="status" className="mt-1 border border-hair bg-paper-raised p-1 text-sm">
+      <p className="font-medium">
+        {BRIEF_STATUS[brief.status]}. {brief.headline}
+      </p>
+      {walk && <p className="mt-0.5">{walk}</p>}
+      {brief.reasons.length > 0 && (
+        <ul className="mt-0.5 list-disc pl-3">
+          {brief.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      )}
+      {brief.barriers_on_route.length > 0 && (
+        <ul className="mt-0.5 list-disc pl-3">
+          {brief.barriers_on_route.map((b) => (
+            <li key={b.report_id}>On the route: {b.label}</li>
+          ))}
+        </ul>
+      )}
+      {brief.outages_near_walk.length > 0 && (
+        <ul className="mt-0.5 list-disc pl-3">
+          {brief.outages_near_walk.map((o) => (
+            <li key={`${o.place_name}-${o.label}`}>
+              {o.label} at {o.place_name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-0.5 text-xs text-muted">Checked {new Date(brief.checked_at).toLocaleTimeString()}. Live data, not a guarantee.</p>
+    </div>
+  )
+}
 
 /**
  * Turns push alerts on or off for this browser, and manages the saved routes. Push is optional:
@@ -25,6 +71,7 @@ export function AlertSettings() {
   const [server, setServer] = useState<AlertPushStatus | null>(null)
   const [subscribed, setSubscribed] = useState(false)
   const [corridors, setCorridors] = useState<AlertCorridor[] | null>(null)
+  const [briefs, setBriefs] = useState<Record<string, TripBrief>>({})
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -111,6 +158,15 @@ export function AlertSettings() {
     }
   }
 
+  async function checkWalk(c: AlertCorridor) {
+    try {
+      const brief = await api.tripBrief(c.id)
+      setBriefs((m) => ({ ...m, [c.id]: brief }))
+    } catch (e) {
+      setMessage((e as Error).message)
+    }
+  }
+
   async function remove(c: AlertCorridor) {
     try {
       await api.deleteCorridor(c.id)
@@ -181,11 +237,15 @@ export function AlertSettings() {
                 ))}
               </div>
             </fieldset>
-            <div className="mt-0.5">
+            <div className="mt-0.5 flex flex-wrap gap-1">
+              <Button type="button" variant="ghost" size="sm" onClick={() => checkWalk(c)}>
+                Check this walk now
+              </Button>
               <Button type="button" variant="quiet" size="sm" onClick={() => remove(c)}>
                 Remove {c.name}
               </Button>
             </div>
+            {briefs[c.id] && <TripBriefResult brief={briefs[c.id]} />}
           </li>
         ))}
       </ul>

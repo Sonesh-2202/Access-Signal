@@ -483,6 +483,30 @@ class CorridorIn(BaseModel):
         return v
 
 
+class TripBarrierOut(BaseModel):
+    report_id: str
+    label: str
+    reported_at: datetime | None
+
+
+class TripOutageOut(BaseModel):
+    label: str
+    place_name: str
+
+
+class TripBriefOut(BaseModel):
+    """Deterministic: no model is involved. Status is clear, caution or blocked."""
+    status: str
+    headline: str
+    reasons: list[str]
+    distance_m: float | None = None
+    duration_min: float | None = None
+    barriers_on_route: list[TripBarrierOut] = []
+    barriers_avoided: list[TripBarrierOut] = []
+    outages_near_walk: list[TripOutageOut] = []
+    checked_at: datetime
+
+
 class CorridorPatch(BaseModel):
     notify_reports: bool | None = None
     notify_outages: bool | None = None

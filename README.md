@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <br>
 
@@ -244,8 +244,8 @@ Then open http://localhost:3000. The Postgres path (Alembic migrations and seedi
 
 | Suite | Count | Command | Covers |
 |---|---:|---|---|
-| Backend | 183 | `pytest` | Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, no writes, offline message), translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
-| Frontend unit | 84 | `npm test` | Nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, axe checks |
+| Backend | 190 | `pytest` | Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, no writes, offline message), translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
+| Frontend unit | 85 | `npm test` | Nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, axe checks |
 | End-to-end | 31 | `npm run test:e2e` | Filing a report, manager workflow, route avoidance, axe on 9 pages, overflow at desktop, mobile and 390 px. Point `E2E_BASE_URL` at the live site to run it there |
 
 The E2E suite files a real report and edits an issue, so reseed afterwards.

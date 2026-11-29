@@ -5,6 +5,7 @@ import type {
   DescribeReply,
   AlertCorridor,
   AlertCorridorInput,
+  TripBrief,
   PreflightBrief,
   TranslateReply,
   AlertPreferences,
@@ -383,6 +384,7 @@ export const api = {
   updateCorridor: (id: string, body: AlertPreferences) =>
     request<AlertCorridor>('PATCH', `/api/alerts/corridors/${id}`, { body }),
   deleteCorridor: (id: string) => request<void>('DELETE', `/api/alerts/corridors/${id}`),
+  tripBrief: (id: string) => request<TripBrief>('GET', `/api/alerts/corridors/${id}/brief`),
   inbox: () => request<Inbox>('GET', '/api/alerts/inbox'),
   markRead: (id: string) => request<void>('POST', `/api/alerts/inbox/${id}/read`),
   markAllRead: () => request<void>('POST', '/api/alerts/inbox/read-all'),

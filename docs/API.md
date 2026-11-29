@@ -51,6 +51,7 @@ Authenticated endpoints take `Authorization: Bearer <access_token>`. Errors retu
 | POST | `/api/alerts/push-subscriptions/unsubscribe` | user | Remove this browser's subscription `{endpoint}` |
 | GET / POST | `/api/alerts/corridors` | user | List saved routes, or save one (`name`, `origin`, `destination`, `profile`, alert kinds). Ten per account |
 | PATCH / DELETE | `/api/alerts/corridors/{id}` | user | Change alert kinds, or remove a saved route |
+| GET | `/api/alerts/corridors/{id}/brief` | user | Trip brief for a saved route: `status` (clear, caution, blocked), `headline`, `reasons`, route `distance_m` and `duration_min`, barriers on the route and avoided near the walk, out-of-service features near the walk, `checked_at`. Deterministic and read-only; no model is used |
 | GET | `/api/alerts/inbox` | user | `{unread, items}`, newest 50. Each item has kind, title, body, corridor name and read state |
 | POST | `/api/alerts/inbox/{id}/read`, `/api/alerts/inbox/read-all` | user | Mark one or all items read |
 | POST | `/api/alerts/nearby/now` | – | Open barriers and out-of-service features within 100, 250 or 500 m of a point `{lat, lng, radius_m}`. Public. Nothing is stored or sent. No AI |

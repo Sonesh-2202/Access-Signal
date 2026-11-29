@@ -400,6 +400,19 @@ export interface AlertCorridor {
   created_at: string
 }
 
+/** Deterministic trip brief for one saved route. status: clear, caution or blocked. */
+export interface TripBrief {
+  status: 'clear' | 'caution' | 'blocked'
+  headline: string
+  reasons: string[]
+  distance_m: number | null
+  duration_min: number | null
+  barriers_on_route: { report_id: string; label: string; reported_at: string | null }[]
+  barriers_avoided: { report_id: string; label: string; reported_at: string | null }[]
+  outages_near_walk: { label: string; place_name: string }[]
+  checked_at: string
+}
+
 export interface AlertCorridorInput {
   name: string
   origin: [number, number]

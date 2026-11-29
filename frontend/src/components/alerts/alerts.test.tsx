@@ -25,6 +25,7 @@ vi.mock('@/services/api', async (importOriginal) => {
       updateCorridor: vi.fn(),
       deleteCorridor: vi.fn(),
       saveCorridor: vi.fn(),
+      tripBrief: vi.fn(),
     },
   }
 })
@@ -125,6 +126,31 @@ describe('alert settings', () => {
     const group = await screen.findByRole('group', { name: 'Alerts for Gym route' })
     await user.click(within(group).getByRole('checkbox', { name: 'Out-of-service features' }))
     expect(api.updateCorridor).toHaveBeenCalledWith('c1', { notify_outages: false })
+  })
+
+  it('checks a saved walk on request and says what it found', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.tripBrief).mockReset().mockResolvedValue({
+      status: 'caution',
+      headline: 'Check before you set out.',
+      reasons: ['The saved wheelchair route still passes 1 reported barrier.'],
+      distance_m: 412,
+      duration_min: 6,
+      barriers_on_route: [{ report_id: 'r1', label: 'Blocked ramp', reported_at: null }],
+      barriers_avoided: [],
+      outages_near_walk: [],
+      checked_at: '2026-01-01T09:00:00Z',
+    })
+    render(
+      <MemoryRouter>
+        <AlertSettings />
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Check this walk now' }))
+    expect(api.tripBrief).toHaveBeenCalledWith('c1')
+    expect(await screen.findByText(/Check before you set out/)).toBeInTheDocument()
+    expect(screen.getByText('The saved wheelchair route still passes 1 reported barrier.')).toBeInTheDocument()
+    expect(screen.getByText('On the route: Blocked ramp')).toBeInTheDocument()
   })
 
   it('removes a saved route', async () => {

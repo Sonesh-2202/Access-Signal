@@ -18,6 +18,9 @@ from app.schemas import (
     CorridorOut,
     CorridorPatch,
     InboxItem,
+    TripBarrierOut,
+    TripBriefOut,
+    TripOutageOut,
     InboxOut,
     NearbyItem,
     NearbyLocationIn,
@@ -29,6 +32,7 @@ from app.schemas import (
     PushSubscribeIn,
     PushUnsubscribeIn,
 )
+from app.services.alerts.brief import build_trip_brief
 from app.services.alerts.check import barrier_label, find_nearby, fresh_location, outage_label
 from app.services.alerts.matching import NEARBY_LOCATION_TTL
 from app.services.alerts.push import push_enabled
@@ -82,6 +86,25 @@ def unsubscribe(body: PushUnsubscribeIn, user: User = Depends(current_user), db:
         db.delete(sub)
         db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ------------------------------------------------------------------ trip brief
+@router.get("/corridors/{corridor_id}/brief", response_model=TripBriefOut)
+def corridor_brief(corridor_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> TripBriefOut:
+    """Is this saved walk clear right now, and why. Read-only; nothing is written."""
+    c = _own_corridor(db, user, corridor_id)
+    now = utcnow()
+    b = build_trip_brief(db, c, now)
+    return TripBriefOut(
+        status=b.status, headline=b.headline, reasons=b.reasons,
+        distance_m=b.distance_m, duration_min=b.duration_min,
+        barriers_on_route=[TripBarrierOut(report_id=x.report_id, label=x.label, reported_at=x.reported_at)
+                           for x in b.barriers_on_route],
+        barriers_avoided=[TripBarrierOut(report_id=x.report_id, label=x.label, reported_at=x.reported_at)
+                          for x in b.barriers_avoided],
+        outages_near_walk=[TripOutageOut(label=x.label, place_name=x.place_name) for x in b.outages_near_walk],
+        checked_at=now,
+    )
 
 
 # ------------------------------------------------------------------ corridors
