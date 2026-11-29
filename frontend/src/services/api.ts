@@ -1,4 +1,3 @@
-import { aiKeyHeaders } from '@/stores/aiKey'
 import { beginWaking, configureWake, isDemo, markDemo, markLive, useDataSource, whenAwake } from '@/stores/dataSource'
 import { readRefreshToken, useAuth } from '@/stores/auth'
 import * as local from './mockApi'
@@ -230,8 +229,6 @@ export async function refreshSession(): Promise<boolean> {
   return refreshing
 }
 
-/** Only these endpoints can call a model, so only they ever see a personal AI key. */
-const AI_PATHS = [/^\/api\/reports\/classify$/, /^\/api\/routing\/describe$/, /^\/api\/reports\/translate$/]
 
 type RequestOpts = { body?: unknown; query?: Query; form?: FormData; signal?: AbortSignal }
 
@@ -240,7 +237,6 @@ async function request<T>(method: string, path: string, opts: RequestOpts = {}, 
   const headers: Record<string, string> = {}
   const token = useAuth.getState().accessToken
   if (token) headers.Authorization = `Bearer ${token}`
-  if (AI_PATHS.some((re) => re.test(path))) Object.assign(headers, aiKeyHeaders())
   let body: BodyInit | undefined
   if (opts.form) body = opts.form
   else if (opts.body !== undefined) {

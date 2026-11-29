@@ -29,9 +29,9 @@ def valid_language(tag: str) -> bool:
     return bool(_LANG.match(tag.strip()))
 
 
-def translate(text: str, target: str, byok) -> dict:
+def translate(text: str, target: str) -> dict:
     """Returns {translation, source, model}. Raises AIUnavailableError when no cloud tier answers."""
-    tiers = available_tiers(byok)
+    tiers = available_tiers()
     if not tiers:
         raise AIUnavailableError(NEEDS_AI_MESSAGE)
     s = get_settings()

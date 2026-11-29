@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Typecheck frontend on save",
+      "description": "Runs the TypeScript typecheck after a frontend source file is saved, so type errors show up at once.",
+      "trigger": "PostFileSave",
+      "matcher": "frontend[\\\\/]src[\\\\/].*\\.tsx?$",
+      "action": {
+        "type": "command",
+        "command": "npm --prefix frontend run typecheck"
+      },
+      "timeout": 120
+    }
+  ]
+}

@@ -685,7 +685,7 @@ function Contribute() {
           </div>
           <div className="border-t border-hair pt-1">
             <dt className="meta">AI</dt>
-            <dd className="mt-0.5">Cloud models with your own key or a server key, keyword rules when none answers. The AI reads messy text and photos, and can translate a draft. Nothing else.</dd>
+            <dd className="mt-0.5">A cloud model (Nebius) reads messy text, with keyword rules when it can't answer. The AI reads messy text and photos, and can translate a draft. Nothing else.</dd>
           </div>
           <div className="border-t border-hair pt-1">
             <dt className="meta">Cost to run</dt>

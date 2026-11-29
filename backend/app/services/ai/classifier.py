@@ -3,10 +3,9 @@ ending in a deterministic keyword classifier for when every model is offline, sl
 over quota, or returns something we can't validate.
 
 Tier order:
-    1. bring-your-own-key provider from the request, if one was supplied
-    2. server keys in AI_CLOUD_ORDER (gemini, groq, nebius), whichever have a key set
-    3. keyword rules, labelled "heuristic"
-AI_PROVIDER=none skips step 2. Every result carries `source` and `model`, so the UI
+    1. server keys in AI_CLOUD_ORDER (nebius by default), whichever have a key set
+    2. keyword rules, labelled "heuristic"
+AI_PROVIDER=none skips step 1. Every result carries `source` and `model`, so the UI
 can say which tier answered."""
 
 import logging
@@ -23,7 +22,7 @@ from app.services.ai.providers import (
     ProviderError,
 )
 
-__all__ = ["ImageInput", "classify", "get_chain", "heuristic_classify", "reset_chain", "byok_provider"]
+__all__ = ["ImageInput", "classify", "get_chain", "heuristic_classify", "reset_chain"]
 
 log = logging.getLogger("app.services.ai")
 
@@ -114,9 +113,9 @@ class ProviderChain:
             "tiers": tiers,
         }
 
-    def classify(self, text: str, images: list[ImageInput], byok: Provider | None = None) -> Classification:
+    def classify(self, text: str, images: list[ImageInput]) -> Classification:
         reasons: list[str] = []
-        for p in ([byok] if byok else []) + self.providers:
+        for p in self.providers:
             if not p.status()["available"]:
                 reasons.append(f"{p.label} unavailable")
                 continue
@@ -158,14 +157,6 @@ def _cloud_provider(s: Settings, name: str, key: str | None) -> Provider | None:
                timeout=min(s.ai_timeout_seconds, 30.0), vision=vision)
 
 
-def byok_provider(name: str, key: str) -> Provider:
-    """A one-request provider built from a browser-held key. Base URL and model always
-    come from server settings, so a caller can't point the server at an arbitrary host."""
-    p = _cloud_provider(get_settings(), name, key)
-    assert p is not None
-    return p
-
-
 _chain: ProviderChain | None = None
 
 
@@ -192,10 +183,9 @@ def log_startup_status() -> None:
     for t in chain.tiers()[:-1]:
         log.info("AI tier %s: %s (model %s)", t["label"], "key configured" if t["available"] else "no key", t["model"])
     if not chain.status()["available"]:
-        log.warning("AI: no cloud API key is configured (GEMINI_API_KEY, GROQ_API_KEY or NEBIUS_API_KEY). "
-                    "Reports will be labelled as keyword rules and route description and translation will be unavailable "
-                    "unless a user supplies their own key.")
+        log.warning("AI: no cloud API key is configured (NEBIUS_API_KEY). "
+                    "Reports will be labelled as keyword rules and route description and translation will be unavailable.")
 
 
-def classify(text: str, images: list[ImageInput] | None = None, byok: Provider | None = None) -> Classification:
-    return get_chain().classify(text, images or [], byok=byok)
+def classify(text: str, images: list[ImageInput] | None = None) -> Classification:
+    return get_chain().classify(text, images or [])

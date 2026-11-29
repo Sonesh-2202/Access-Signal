@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge, SeverityMark } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
-import { Dialog } from '@/components/common/Dialog'
-import { AIKeyPanel } from '@/components/settings/AIKeyPanel'
 import { Field, Input, Select, Textarea } from '@/components/common/Field'
 import { Icon } from '@/components/common/Icon'
 import { Skeleton } from '@/components/common/Skeleton'
@@ -15,7 +13,6 @@ import { VoiceRecorder, type VoiceNote } from '@/components/reports/VoiceRecorde
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync'
 import { subLabel, useTaxonomy } from '@/hooks/useTaxonomy'
 import { api, reverseGeocode } from '@/services/api'
-import { maskedKey, useAIKey } from '@/stores/aiKey'
 import type { Classification, DuplicateCandidate, Evidence, TranslationRecord } from '@/types'
 import { TranslatePanel } from '@/components/reports/TranslatePanel'
 import { aiPrivacyNote, aiSourceLabel, isModelSource } from '@/utils/aiSource'
@@ -43,8 +40,6 @@ export default function ReportNew() {
   const [step, setStep] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const aiStatus = useAsync(() => api.aiStatus(), [])
-  const ownKey = useAIKey((s) => s.value)
-  const [keyDialog, setKeyDialog] = useState(false)
 
   const initial = params.get('lat') && params.get('lng') ? { lat: Number(params.get('lat')), lng: Number(params.get('lng')) } : null
   const [point, setPoint] = useState<{ lat: number; lng: number } | null>(initial)
@@ -247,7 +242,7 @@ export default function ReportNew() {
                   setLocError(null)
                   navigator.geolocation?.getCurrentPosition(
                     (p) => setPoint({ lat: p.coords.latitude, lng: p.coords.longitude }),
-                    () => setLocError('Couldn’t get your location. Search or use the map instead.'),
+                    () => setLocError('Couldnâ€™t get your location. Search or use the map instead.'),
                     { enableHighAccuracy: true, timeout: 8000 },
                   )
                 }}
@@ -264,7 +259,7 @@ export default function ReportNew() {
                   : 'That point is outside the area we cover (Midtown and Lower Manhattan, below 59th St).'}
               </p>
             )}
-            <Field label="Address or description of the spot" hint="Filled in from the map. Add detail like “east entrance” or “SW corner”." optional>
+            <Field label="Address or description of the spot" hint="Filled in from the map. Add detail like â€œeast entranceâ€ or â€œSW cornerâ€." optional>
               <Input value={address} onChange={(e) => { addressTouched.current = true; setAddress(e.target.value) }} maxLength={255} />
             </Field>
           </div>
@@ -274,14 +269,14 @@ export default function ReportNew() {
           <div className="mt-3 flex flex-col gap-4">
             <section aria-labelledby="ph-h">
               <h2 id="ph-h" className="font-sans text-base font-medium">Photos</h2>
-              <p className="text-sm text-muted">Up to 4. Location data is removed from the photo before it’s stored.</p>
+              <p className="text-sm text-muted">Up to 4. Location data is removed from the photo before itâ€™s stored.</p>
               <div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-4">
                 {photos.map((p) => (
                   <figure key={p.key} className="relative border border-hair bg-paper-raised">
                     <img src={p.url} alt={p.alt || `Photo ${p.name}`} className="aspect-square w-full object-cover" />
                     <figcaption className="flex items-center justify-between gap-0.5 px-1 py-0.5 text-xs">
                       <span className={cx(p.status === 'error' ? 'text-signal' : 'text-muted')}>
-                        {p.status === 'uploading' ? 'Uploading…' : p.status === 'error' ? p.error ?? 'Failed' : 'Attached'}
+                        {p.status === 'uploading' ? 'Uploadingâ€¦' : p.status === 'error' ? p.error ?? 'Failed' : 'Attached'}
                       </span>
                       <button type="button" className="min-h-touch min-w-touch text-muted hover:text-ink" aria-label={`Remove photo ${p.name}`} onClick={() => setPhotos((x) => x.filter((y) => y.key !== p.key))}>
                         <Icon name="close" size={16} />
@@ -305,7 +300,7 @@ export default function ReportNew() {
               {voice ? (
                 <div className="flex flex-wrap items-center gap-2 border border-hair bg-paper-raised p-1">
                   <audio controls src={voice.url} className="h-5 max-w-full" aria-label="Your voice note" />
-                  <span className="text-sm text-muted">{voice.status === 'uploading' ? 'Uploading…' : voice.status === 'error' ? 'Upload failed' : `${voice.seconds}s, attached`}</span>
+                  <span className="text-sm text-muted">{voice.status === 'uploading' ? 'Uploadingâ€¦' : voice.status === 'error' ? 'Upload failed' : `${voice.seconds}s, attached`}</span>
                   <Button variant="quiet" size="sm" onClick={() => setVoice(null)} icon={<Icon name="trash" size={16} />}>Remove</Button>
                 </div>
               ) : (
@@ -313,7 +308,7 @@ export default function ReportNew() {
               )}
             </section>
 
-            <Field label="Description" hint="What’s blocking access, and who it affects. Mention the exact spot if the pin can’t show it.">
+            <Field label="Description" hint="Whatâ€™s blocking access, and who it affects. Mention the exact spot if the pin canâ€™t show it.">
               <Textarea
               value={description}
               onChange={(e) => {
@@ -373,15 +368,8 @@ export default function ReportNew() {
               <div className="flex flex-wrap items-center justify-between gap-1">
                 <div>
                   <p className="font-medium">Suggest a category from your evidence</p>
-                  <p className="text-sm text-muted">{aiPrivacyNote(aiStatus.data, !!ownKey)}</p>
-                  {aiStatus.data?.byok?.enabled && (
-                    <p className="text-sm text-muted">
-                      {ownKey ? `Using your ${ownKey.provider} key ${maskedKey(ownKey.key)}. ` : ''}
-                      <button type="button" className="min-h-touch underline" onClick={() => setKeyDialog(true)}>
-                        {ownKey ? 'Change AI key' : 'Use your own AI key'}
-                      </button>
-                    </p>
-                  )}
+                  <p className="text-sm text-muted">{aiPrivacyNote(aiStatus.data)}</p>
+
                 </div>
                 <Button onClick={classify} busy={classifying} variant={suggestion ? 'ghost' : 'secondary'}>
                   {suggestion ? 'Ask again' : 'Suggest category'}
@@ -421,21 +409,18 @@ export default function ReportNew() {
             <div className="grid gap-2 sm:grid-cols-2">
               <Field label="Category">
                 <Select value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory('') }}>
-                  <option value="">Choose…</option>
+                  <option value="">Chooseâ€¦</option>
                   {t?.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
                 </Select>
               </Field>
               <Field label="Specific problem">
                 <Select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} disabled={!category}>
-                  <option value="">Choose…</option>
+                  <option value="">Chooseâ€¦</option>
                   {subs.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                 </Select>
               </Field>
             </div>
             <p className="text-sm text-muted">You make the final choice. If you pick something different from the suggestion, we use your choice.</p>
-            <Dialog open={keyDialog} onClose={() => setKeyDialog(false)} title="Use your own AI key" variant="sheet">
-              <AIKeyPanel status={aiStatus.data} onSaved={() => setKeyDialog(false)} />
-            </Dialog>
           </div>
         )}
 
@@ -467,8 +452,8 @@ export default function ReportNew() {
                         <input type="radio" name="dup" className="mt-[3px] h-[18px] w-[18px] accent-signal" checked={duplicateOf === d.report.id} onChange={() => setDuplicateOf(d.report.id)} />
                         <span>
                           <span className="block font-medium">{subLabel(t, d.report.category, d.report.subcategory)}{d.report.address && `, ${d.report.address}`}</span>
-                          <span className="block text-muted">{distance(d.distance_m)} away · {timeAgo(d.report.reported_at)} · match {Math.round(d.score * 100)}%</span>
-                          {d.report.description && <span className="mt-0.5 line-clamp-2 block text-muted">“{d.report.description}”</span>}
+                          <span className="block text-muted">{distance(d.distance_m)} away Â· {timeAgo(d.report.reported_at)} Â· match {Math.round(d.score * 100)}%</span>
+                          {d.report.description && <span className="mt-0.5 line-clamp-2 block text-muted">â€œ{d.report.description}â€</span>}
                         </span>
                       </label>
                     ))}

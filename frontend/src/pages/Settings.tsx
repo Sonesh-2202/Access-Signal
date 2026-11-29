@@ -5,10 +5,8 @@ import { LANGUAGES, preferredLanguage, setPreferredLanguage } from '@/utils/lang
 import { useState } from 'react'
 import { AlertSettings } from '@/components/alerts/AlertSettings'
 import { NearbySettings } from '@/components/alerts/NearbySettings'
-import { AIKeyPanel } from '@/components/settings/AIKeyPanel'
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync'
 import { api } from '@/services/api'
-import { useAIKey } from '@/stores/aiKey'
 import type { AITier } from '@/types'
 import { aiSourceShort } from '@/utils/aiSource'
 
@@ -17,13 +15,12 @@ const KEYWORD_TIER: AITier = { provider: 'heuristic', label: 'Keyword rules', av
 export default function Settings() {
   useDocumentTitle('Settings')
   const status = useAsync(() => api.aiStatus(), [])
-  const ownKey = useAIKey((s) => s.value)
   const tiers = status.data?.tiers?.length ? status.data.tiers : [KEYWORD_TIER]
   const textAI = status.data?.text_ai
   return (
     <Container className="pb-8">
       <PageHeader eyebrow="Settings" title="AI models">
-        Which cloud model answers, what the AI is used for, and how to use your own key.
+        Which cloud model answers and what the AI is used for.
       </PageHeader>
       <div className="grid gap-6 pt-4 md:grid-cols-12">
         <section aria-labelledby="tiers-h" className="md:col-span-5">
@@ -68,11 +65,9 @@ export default function Settings() {
           <div className="mt-4 border-t border-hair pt-2">
             <h2 className="text-xl leading-snug">Describing routes and translating</h2>
             <p className="mt-1 text-sm">
-              {ownKey
-                ? `These use your ${ownKey.provider} key in this tab.`
-                : textAI?.available
-                  ? `These use ${aiSourceShort(textAI.tier ?? undefined)} on this server.`
-                  : 'Describing a route and translating a draft need an AI key. Add your own below, or ask the site operator to set one.'}
+              {textAI?.available
+                ? `These use ${aiSourceShort(textAI.tier ?? undefined)} on this server.`
+                : 'Describing a route and translating a draft need an AI key on this server. Ask the site operator to set one.'}
             </p>
             <p className="mt-1 text-sm text-muted">
               A route description reads one sentence and returns a route the router plans. A translation returns a draft you review before you file it. Neither can file, change or take any other action.
@@ -81,19 +76,11 @@ export default function Settings() {
           </div>
         </section>
 
-        <section aria-labelledby="byok-h" className="md:col-span-6 md:col-start-7">
-          <h2 id="byok-h" className="text-2xl leading-snug">Use your own AI key</h2>
-          <div className="mt-2">
-            <AIKeyPanel status={status.data} />
-          </div>
-          <div className="mt-4 border-t border-hair pt-2">
-            <h2 className="text-xl leading-snug">What is sent, and where</h2>
-            <p className="mt-1 text-sm">
-              Route descriptions and translation drafts, the text you type for them, and any descriptions or photos you attach to a report are sent to the cloud
-              provider that answers. That is your own key’s provider when you add one, otherwise the first server tier with a key.
-              AccessSignal doesn’t store your key.
-            </p>
-          </div>
+        <section aria-labelledby="sent-h" className="md:col-span-6 md:col-start-7">
+          <h2 id="sent-h" className="text-2xl leading-snug">What is sent, and where</h2>
+          <p className="mt-2 text-sm">
+            Route descriptions, translation drafts, and the text of a report you ask to have suggested are sent to Nebius, the cloud AI provider this server uses. Photos are not sent to the model. Nebius's own data policy applies to that text, so leave out personal details.
+          </p>
         </section>
       </div>
       <LanguagePanel />

@@ -28,11 +28,7 @@ services:
       - key: AI_PROVIDER
         value: cloud
       - key: AI_CLOUD_ORDER
-        value: gemini,groq,nebius
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: GROQ_API_KEY
-        sync: false
+        value: nebius
       - key: NEBIUS_API_KEY
         sync: false
       - key: STORAGE_BACKEND

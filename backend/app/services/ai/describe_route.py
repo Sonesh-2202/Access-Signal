@@ -30,7 +30,7 @@ from app.services.routing.engine import Router, RoutingError
 log = logging.getLogger("app.services.ai.describe_route")
 
 NO_ROUTE_AI_MESSAGE = (
-    "Describing a route needs cloud AI. Add your own key in Settings, or ask the site operator to set one. "
+    "Describing a route needs cloud AI. Ask the site operator to set one. "
     "The route planner works without AI: pick the start and destination on its map or search for them."
 )
 INTENT_INVALID_MESSAGE = (
@@ -76,11 +76,11 @@ def parse_route_intent(raw: str) -> RouteIntent:
     return RouteIntent.model_validate(json.loads(match.group(0)))
 
 
-def extract_route_intent(question: str, byok: Provider | None) -> tuple[RouteIntent, Provider]:
+def extract_route_intent(question: str) -> tuple[RouteIntent, Provider]:
     """Ask the first cloud tier that answers for a schema-checked route request. The request is
     quoted as data. The reply is validated here, never trusted."""
     s = get_settings()
-    tiers = available_tiers(byok)
+    tiers = available_tiers()
     if not tiers:
         raise AIUnavailableError(NO_ROUTE_AI_MESSAGE)
     messages = [
@@ -226,11 +226,11 @@ def route_link(result: RoutePlanResult) -> str:
     return f"/route?{query}"
 
 
-def _explain(question: str, result: RoutePlanResult, byok: Provider | None) -> tuple[str, str, str | None] | None:
+def _explain(question: str, result: RoutePlanResult) -> tuple[str, str, str | None] | None:
     """A short explanation from the first tier that answers, or None if none does."""
     s = get_settings()
     secrets = []
-    for p in available_tiers(byok):
+    for p in available_tiers():
         secrets.append(getattr(p, "_api_key", None))
         messages = [
             {"role": "system", "content": EXPLAIN_PROMPT},
@@ -245,14 +245,14 @@ def _explain(question: str, result: RoutePlanResult, byok: Provider | None) -> t
     return None
 
 
-def describe_route(db: Session, question: str, byok: Provider | None) -> DescribeResult:
+def describe_route(db: Session, question: str) -> DescribeResult:
     """Plan a route from a plain-words request and explain it. If the explanation can't be written,
     the planned route is still returned with the router's own message, and source is None."""
-    intent, tier = extract_route_intent(question, byok)
+    intent, tier = extract_route_intent(question)
     result = plan_from_intent(db, intent)
     if result.route is None:
         return DescribeResult(result=result, answer=result.message, source=tier.name, model=tier.model)
-    explained = _explain(question, result, byok)
+    explained = _explain(question, result)
     if explained is None:
         return DescribeResult(result=result, answer=result.message, source=None, model=None)
     text, source, model = explained

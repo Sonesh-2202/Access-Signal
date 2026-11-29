@@ -1,5 +1,5 @@
 """Cloud provider selection, the shared prompt/parse path, vision fallback, tier fall-through
-to keyword rules, and bring-your-own-key handling. Every provider is exercised against a
+to keyword rules. Every provider is exercised against a
 local fake OpenAI-compatible server (tests/fake_openai.py); nothing leaves the machine."""
 
 import logging
@@ -53,7 +53,9 @@ def test_chain_selection_by_ai_provider():
     names = lambda s: [p.name for p in build_chain(s).providers]  # noqa: E731
     assert names(Settings(ai_provider="none", gemini_api_key=KEY)) == []  # none means no cloud calls
     assert names(Settings(ai_provider="cloud")) == []  # no keys, keyword rules only
-    assert names(Settings(ai_provider="cloud", gemini_api_key=KEY, groq_api_key=KEY)) == ["gemini", "groq"]
+    assert names(Settings(ai_provider="cloud", nebius_api_key=KEY)) == ["nebius"]  # the default order
+    assert names(Settings(ai_provider="cloud", gemini_api_key=KEY, groq_api_key=KEY,
+                          ai_cloud_order="gemini,groq")) == ["gemini", "groq"]
     # Nebius is never picked unless its key is set, and the order is configurable.
     assert names(Settings(ai_provider="cloud", gemini_api_key=KEY, nebius_api_key=KEY,
                           ai_cloud_order="nebius,gemini")) == ["nebius", "gemini"]
@@ -68,13 +70,11 @@ def test_cloud_status_needs_no_network_and_hides_key():
 
 
 def test_startup_log_names_the_missing_key(monkeypatch, caplog, fresh_chain):
-    monkeypatch.setattr(get_settings(), "gemini_api_key", None)
-    monkeypatch.setattr(get_settings(), "groq_api_key", None)
     monkeypatch.setattr(get_settings(), "nebius_api_key", None)
     with caplog.at_level(logging.INFO, logger="app.services.ai"):
         log_startup_status()
     text = "\n".join(r.getMessage() for r in caplog.records)
-    assert "GEMINI_API_KEY" in text and "keyword rules" in text
+    assert "NEBIUS_API_KEY" in text and "keyword rules" in text
     assert "local" not in text.lower()
 
 
@@ -201,61 +201,25 @@ def test_fallback_disabled_raises_when_every_tier_fails(fake):
     assert ProviderChain([], fallback_enabled=False).classify("ramp blocked", []).source == "heuristic"
 
 
-# ------------------------------------------------------------------ API: status, BYOK, limits
+# ------------------------------------------------------------------ API: status, limits
 
 def test_ai_status_lists_tiers_and_text_features(client, fresh_chain):
     body = client.get("/api/meta/ai-status").json()
     assert body["available"] is False and body["provider"] == "heuristic"
     assert [t["provider"] for t in body["tiers"]] == ["heuristic"]
-    assert body["byok"]["providers"] == ["gemini", "groq", "nebius"]
     assert body["text_ai"]["available"] is False and body["text_ai"]["tier"] is None
     assert body["text_ai"]["rate_limit_per_minute"] == get_settings().text_ai_rate_limit_per_minute
 
 
 def test_ai_status_reports_text_tier_when_a_key_is_set(client, monkeypatch, fresh_chain):
-    monkeypatch.setattr(get_settings(), "groq_api_key", KEY)
+    monkeypatch.setattr(get_settings(), "nebius_api_key", KEY)
     from app.services.ai.classifier import reset_chain
 
     reset_chain()
     body = client.get("/api/meta/ai-status").json()
-    assert body["available"] is True and body["provider"] == "groq"
-    assert body["text_ai"]["available"] is True and body["text_ai"]["tier"] == "groq"
+    assert body["available"] is True and body["provider"] == "nebius"
+    assert body["text_ai"]["available"] is True and body["text_ai"]["tier"] == "nebius"
     assert KEY not in str(body)
-
-
-def test_byok_key_used_once_and_never_logged(client, user_headers, fake, monkeypatch, caplog, fresh_chain):
-    monkeypatch.setattr(get_settings(), "gemini_api_base", fake.base)
-    headers = {**user_headers, "X-AI-Provider": "gemini", "X-AI-Key": KEY}
-    with caplog.at_level(logging.DEBUG):
-        r = client.post("/api/reports/classify", json={"description": "Truck on the ramp"}, headers=headers)
-    assert r.status_code == 200, r.text
-    assert r.json()["source"] == "gemini"
-    assert fake.chat_calls()[-1]["auth"] == f"Bearer {KEY}"
-    assert KEY not in caplog.text and KEY not in r.text
-    # The next request without the header doesn't reuse the key.
-    r = client.post("/api/reports/classify", json={"description": "Truck on the ramp"}, headers=user_headers)
-    assert r.json()["source"] == "heuristic" and len(fake.chat_calls()) == 1
-
-
-def test_byok_validation_does_not_echo_key(client, user_headers):
-    r = client.post("/api/reports/classify", json={"description": "x"},
-                    headers={**user_headers, "X-AI-Provider": "openai", "X-AI-Key": KEY})
-    assert r.status_code == 422 and KEY not in r.text
-    bad = "short" + "!" * 300
-    r = client.post("/api/reports/classify", json={"description": "x"},
-                    headers={**user_headers, "X-AI-Provider": "gemini", "X-AI-Key": bad})
-    assert r.status_code == 422 and bad not in r.text
-
-
-def test_classify_rate_limited_per_ip_even_with_byok(client, user_headers, monkeypatch):
-    from app.api.dependencies import classify_limiter
-
-    monkeypatch.setattr(classify_limiter, "limit", 3)
-    headers = {**user_headers, "X-AI-Provider": "gemini", "X-AI-Key": KEY}
-    monkeypatch.setattr(get_settings(), "gemini_api_base", "http://127.0.0.1:9/v1")
-    codes = [client.post("/api/reports/classify", json={"description": "Ramp blocked"}, headers=headers).status_code
-             for _ in range(4)]
-    assert codes[:3] == [200, 200, 200] and codes[3] == 429
 
 
 def test_classify_body_size_capped(client, user_headers):

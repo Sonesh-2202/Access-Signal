@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearAIKey, setAIKey } from '@/stores/aiKey'
 import { beginWaking, configureWake, resetWake, useDataSource } from '@/stores/dataSource'
 import { aiPrivacyNote, aiSourceLabel, aiSourceShort } from '@/utils/aiSource'
 import { api, apiUrl, resetDataSourceProbe, setColdStart } from './api'
@@ -13,7 +12,6 @@ function reset() {
   resetDataSourceProbe()
   resetWake()
   setColdStart(false)
-  clearAIKey()
 }
 
 describe('hosted demo: sleeping server', () => {
@@ -75,32 +73,6 @@ describe('hosted demo: sleeping server', () => {
   })
 })
 
-describe('bring your own key', () => {
-  beforeEach(reset)
-  afterEach(reset)
-
-  it('sends the key only to AI endpoints (classify and chat), and keeps it out of localStorage', async () => {
-    setAIKey('gemini', 'AIzaTestKey-a1b2c3d4e5f6abcdef')
-    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-      json({ items: [], total: 0, next_offset: null, category: 'other', subcategory: 'other', severity: 0, summary: '', confidence: 0, source: 'gemini', model: 'm' }),
-    )
-    await api.classify('ramp blocked', [])
-    await api.reports({ limit: 1 })
-    await api.describeRoute('Step-free route from Union Square to Grand Central')
-    const headersOf = (i: number) => (fetch.mock.calls[i][1]?.headers ?? {}) as Record<string, string>
-    expect(String(fetch.mock.calls[0][0])).toContain('/api/reports/classify')
-    expect(headersOf(0)['X-AI-Key']).toBe('AIzaTestKey-a1b2c3d4e5f6abcdef')
-    expect(headersOf(0)['X-AI-Provider']).toBe('gemini')
-    expect(headersOf(1)['X-AI-Key']).toBeUndefined()
-    expect(String(fetch.mock.calls[2][0])).toContain('/api/routing/describe')
-    expect(headersOf(2)['X-AI-Key']).toBe('AIzaTestKey-a1b2c3d4e5f6abcdef')
-    expect(sessionStorage.getItem('accesssignal.aiKey')).toContain('gemini')
-    expect(JSON.stringify({ ...localStorage })).not.toContain('AIzaTestKey')
-    clearAIKey()
-    expect(sessionStorage.getItem('accesssignal.aiKey')).toBeNull()
-  })
-})
-
 describe('explainability labels', () => {
   it('names the tier that produced each result', () => {
     expect(aiSourceLabel('gemini')).toBe('Cloud AI (Gemini)')
@@ -109,11 +81,9 @@ describe('explainability labels', () => {
     expect(aiSourceShort('nebius')).toBe('Cloud AI (Nebius)')
   })
 
-  it('tells reporters where their evidence goes', () => {
-    expect(aiPrivacyNote({ available: true, provider: 'gemini', model: 'm', fallback_enabled: true }, false)).toContain('Gemini')
-    expect(aiPrivacyNote({ available: true, provider: 'groq', model: 'm', fallback_enabled: true }, false)).toContain('Groq')
-    expect(aiPrivacyNote({ available: false, model: null, fallback_enabled: true }, false)).toContain('keyword rules')
-    expect(aiPrivacyNote(undefined, true)).toContain('key you added')
+  it('tells reporters where their text goes', () => {
+    expect(aiPrivacyNote({ available: true, provider: 'nebius', model: 'm', fallback_enabled: true })).toContain('Nebius')
+    expect(aiPrivacyNote({ available: false, model: null, fallback_enabled: true })).toContain('keyword rules')
   })
 
   it('points evidence links at the API origin', () => {

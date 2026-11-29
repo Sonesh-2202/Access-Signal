@@ -44,10 +44,10 @@ def fake():
 
 @pytest.fixture
 def ai(fake, monkeypatch, fresh_chain):
-    """A server-side Gemini tier on the fake server, scripted to return a valid intent and an explanation."""
+    """A server-side Nebius tier on the fake server, scripted to return a valid intent and an explanation."""
     s = get_settings()
-    monkeypatch.setattr(s, "gemini_api_key", KEY)
-    monkeypatch.setattr(s, "gemini_api_base", fake.base)
+    monkeypatch.setattr(s, "nebius_api_key", KEY)
+    monkeypatch.setattr(s, "nebius_api_base", fake.base)
     reset_chain()
     fake.route_intent_reply = dict(INTENT)
     fake.reply = "The walk is about 440 m and avoids no reported barriers [T1]."
@@ -127,7 +127,7 @@ def test_planned_route_comes_from_the_router(client, db, user_headers, grid, ai)
     assert route["route"]["geometry"]["coordinates"] == expected["geometry"]["coordinates"]
     assert route["route"]["distance_m"] == expected["distance_m"]
     assert body["answer"] == ai.reply
-    assert body["source"] == "gemini" and body["model"]
+    assert body["source"] == "nebius" and body["model"]
 
 
 def test_model_gets_a_schema_for_the_intent_and_never_the_coordinates(client, db, user_headers, grid, ai):
@@ -222,20 +222,6 @@ def test_invalid_model_reply_is_rejected_with_a_plain_message(client, db, user_h
     assert r.status_code == 422
     assert r.json()["detail"] == INTENT_INVALID_MESSAGE
     assert len(ai.chat_calls()) == 1
-
-
-def test_key_is_not_logged_or_echoed_when_describing(client, db, user_headers, grid, fake, monkeypatch, caplog,
-                                                     fresh_chain):
-    monkeypatch.setattr(get_settings(), "gemini_api_base", fake.base)
-    fake.route_intent_reply = dict(INTENT)
-    fake.reply = "Route explained [T1]."
-    _grid_places(db)
-    headers = {**user_headers, "X-AI-Provider": "gemini", "X-AI-Key": KEY}
-    with caplog.at_level(logging.DEBUG):
-        r = describe(client, headers)
-    assert r.status_code == 200, r.text
-    assert fake.chat_calls()[0]["auth"] == f"Bearer {KEY}"
-    assert KEY not in caplog.text and KEY not in r.text
 
 
 def test_place_names_cannot_inject_instructions(client, db, user_headers, grid, ai):

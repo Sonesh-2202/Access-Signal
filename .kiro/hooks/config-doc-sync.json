@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Config and docs drift check",
+      "description": "When a configuration or deployment file changes, checks that the environment variables in the code, deployment files and docs still agree.",
+      "trigger": "PostFileSave",
+      "matcher": "(\\.env\\.example|render\\.yaml|docker-compose\\.yml|backend[\\\\/]app[\\\\/]core[\\\\/]config\\.py)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A configuration or deployment file was just saved. Compare the environment variables in .env.example, render.yaml, docker-compose.yml and backend/app/core/config.py with README.md and docs/DEPLOYMENT.md. List every variable that is read by the code but missing from the docs, every variable documented but no longer read by the code, and any default that differs between the code and the docs. Report only. Do not edit any file, and never print a secret value."
+      }
+    }
+  ]
+}

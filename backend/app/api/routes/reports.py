@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.dependencies import ai_request, current_user, text_ai_request
+from app.api.dependencies import classify_limit, current_user, text_ai_limit
 from app.api.serializers import report_detail, report_summary
 from app.core.database import get_db
 from app.domain.taxonomy import is_valid_category, subcategory_info
@@ -27,7 +27,6 @@ from app.services.ai import translate as translate_service
 from app.services.ai.tiers import AIUnavailableError, normalise_language
 from app.services import places as place_service
 from app.services.ai.classifier import ImageInput, classify
-from app.services.ai.providers import Provider
 from app.services.intelligence.confidence import refresh_confidence
 from app.services.intelligence.duplicates import find_duplicates
 from app.services.storage import get_storage
@@ -63,7 +62,7 @@ def _owned_unattached_evidence(db: Session, ids: list[str], user: User) -> list[
 
 @router.post("/classify", response_model=Classification)
 def classify_report(body: ClassifyIn, user: User = Depends(current_user), db: Session = Depends(get_db),
-                    byok: Provider | None = Depends(ai_request)):
+                    _limit: None = Depends(classify_limit)):
     evidence = _owned_unattached_evidence(db, body.evidence_ids, user)
     storage = get_storage()
     images = []
@@ -78,7 +77,7 @@ def classify_report(body: ClassifyIn, user: User = Depends(current_user), db: Se
     if not text.strip() and not images:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Add a description, voice note or photo first")
     try:
-        return classify(text, images, byok=byok)
+        return classify(text, images)
     except RuntimeError as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e)) from None
 
@@ -93,13 +92,13 @@ def check_duplicates(body: DuplicateCheckIn, db: Session = Depends(get_db)):
 
 @router.post("/translate", response_model=TranslateOut)
 def translate_draft(body: TranslateIn, _: User = Depends(current_user),
-                    byok: Provider | None = Depends(text_ai_request)) -> TranslateOut:
+                    _limit: None = Depends(text_ai_limit)) -> TranslateOut:
     """Translate a report draft for the reporter to review. Read-only: nothing is filed or stored."""
     target = normalise_language(body.target)
     if target is None or not translate_service.valid_language(target):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choose a language such as en or es")
     try:
-        result = translate_service.translate(body.text, target, byok)
+        result = translate_service.translate(body.text, target)
     except AIUnavailableError as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e)) from None
     return TranslateOut(original=body.text, translation=result["translation"], target=target,

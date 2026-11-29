@@ -1,4 +1,4 @@
-# Architecture
+﻿# Architecture
 
 ```
 Browser (React 18 + Vite)
@@ -8,7 +8,7 @@ Browser (React 18 + Vite)
                                                          ▼
 FastAPI (backend/app)
   ├─ api/routes        auth · reports · evidence · places · routing · issues · analytics · alerts · rides · meta
-  ├─ services/ai       cloud provider chain (BYOK, Gemini, Groq, Nebius) + keyword fallback; classification, translation and route descriptions only. tiers.py is shared access to the cloud tiers
+  ├─ services/ai       cloud provider chain (Nebius; Gemini and Groq code kept but not configured) + keyword fallback; classification, translation and route descriptions only. tiers.py is shared access to the cloud tiers
   ├─ services/intelligence   duplicates · confidence · hotspots (DBSCAN)
   ├─ services/routing  NetworkX graph in memory, per-profile costs, live barriers
   ├─ services/places   OSM-derived profiles enriched by reports
@@ -36,13 +36,13 @@ Tables match the plan (`users`, `reports`, `evidence`, `places`, `place_accessib
 ## Request flow: a new report
 
 1. Client uploads photos/voice to `POST /api/evidence`. Files are sniffed by magic bytes (client MIME is ignored), JPEG EXIF is stripped, and the file is stored as an unattached draft owned by the uploader.
-2. `POST /api/reports/classify` sends text + photos to the first cloud tier that answers, with a JSON-schema response format. The order is a bring-your-own-key provider from the request if one was sent, then the server's keys in `AI_CLOUD_ORDER` (Gemini → Groq → Nebius). Each tier tries photos + schema, then text, then without the schema; a tier that fails hands over to the next, and the keyword classifier is always last. The result records which tier answered and why higher tiers didn't. See `app/services/ai/providers.py` and [DEPLOYMENT.md](DEPLOYMENT.md#decisions).
+2. `POST /api/reports/classify` sends text + photos to the first cloud tier that answers, with a JSON-schema response format. The order is the server's keys in `AI_CLOUD_ORDER` (Nebius by default). Each tier tries photos + schema, then text, then without the schema; a tier that fails hands over to the next, and the keyword classifier is always last. The result records which tier answered and why higher tiers didn't. See `app/services/ai/providers.py` and [DEPLOYMENT.md](DEPLOYMENT.md#decisions).
 3. `POST /api/reports/duplicates` returns nearby candidates (50 m, 30 days).
 4. `POST /api/reports` validates category and service area, links the nearest place within 40 m, attaches evidence, computes confidence, opens an issue (or records a corroboration on the original), and updates the place profile.
 5. Routing picks the report up on the next request: barriers are mapped to edges within 25 m each time a route is computed.
 
 ## Text features that use AI: describing a route, and translation
-Two features use a cloud model besides classification. Both are signed in, rate limited (`TEXT_AI_RATE_LIMIT_PER_MINUTE`), read-only, and need a cloud key or the user's own key. Without one they say so, and nothing else changes.
+Two features use a cloud model besides classification. Both are signed in, rate limited (`TEXT_AI_RATE_LIMIT_PER_MINUTE`), read-only, and need the server's cloud key. Without one they say so, and nothing else changes.
 - **Describe a route (`POST /api/routing/describe`).** The model turns one sentence into a schema-checked intent: profile, start and end place names, avoid features, and optional detour and slope limits. The model never returns coordinates or a path. The server resolves the names against the places table (exact name first, then a phrase, then every word; ties are refused, not guessed), runs the existing A* router, checks each limit against the router's own numbers, and then asks a model for a two-to-four sentence explanation that cites the route as `[T1]`. The explanation is the only model output the user reads, and the route they see is the router's. If the explanation can't be written, the router's summary is shown and `source` is null.
 - **Translation (`POST /api/reports/translate`).** Returns a draft labelled for review. Nothing is filed. A reporter who uses a translation files it with `translation` set, and the original text and its language are kept in `ai_analysis.translation` with `reviewed_by_reporter`.
 

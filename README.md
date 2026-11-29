@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <br>
 
@@ -65,7 +65,7 @@ Each report carries a confidence score built from evidence, independent corrobor
 ### Know what is broken near you, and where AI is used
 Turn on **alerts near me** and AccessSignal tells you when an open barrier, or a ramp, elevator or step-free entrance marked out of service, is recorded within 100, 250 or 500 metres. This is plain distance on stored records, with no AI. Your location is kept only while alerts are on, and for 24 hours at most. Push works where your browser allows it, and every alert is also in your inbox.
 
-AI is used in three places only. Photos and text are classified by a cloud model when one is available (Gemini or Groq on the server's free-tier keys, or your own key from Settings). Translation drafts a report in another language for you to review before filing. Describing a route in plain words turns one sentence into a route with place names, and the router plans it. Keyword rules take over when no cloud model answers, and every result says which one produced it. Routing, scores, hotspots, preflight and alerts never use AI.
+AI is used in three places only. Text is classified by a cloud model when one is available (Nebius, on the project's credits). Photos are not sent to the model for now. Translation drafts a report in another language for you to review before filing. Describing a route in plain words turns one sentence into a route with place names, and the router plans it. Keyword rules take over when no cloud model answers, and every result says which one produced it. Routing, scores, hotspots, preflight and alerts never use AI.
 
 </td>
 </tr>
@@ -115,7 +115,7 @@ flowchart LR
         Routes["REST routes<br/>reports · places · issues · analytics"]
         Route["Routing engine<br/>A* over NetworkX graph"]
         Intel["Intelligence<br/>duplicates · confidence · DBSCAN hotspots"]
-        AI["AI classifier<br/>BYOK, then cloud tiers, then keyword rules"]
+        AI["AI classifier<br/>Nebius, then keyword rules"]
         Describe["Route description<br/>POST /api/routing/describe, plans with the router"]
         AlertsAPI["Alerts<br/>nearby check, saved routes, inbox; no AI"]
     end
@@ -132,7 +132,7 @@ flowchart LR
     end
 
     subgraph Cloud["Cloud AI"]
-        CloudAI["Gemini (text + photos)<br/>then Groq (text)<br/>then Nebius (optional)"]
+        CloudAI["Nebius Token Factory<br/>(text only)"]
     end
 
     KW["Keyword rules<br/>always the last tier"]
@@ -148,7 +148,7 @@ flowchart LR
     Routes --> Intel
     Routes --> AI
     Routes --> Describe
-    AI -- "OpenAI-compatible,<br/>server key or BYOK" --> CloudAI
+    AI -- "OpenAI-compatible,<br/>server key" --> CloudAI
     Describe -- "one sentence in; schema-checked route intent" --> CloudAI
     AI --> KW
     Routes --> DB
@@ -166,7 +166,7 @@ flowchart LR
 | 3D | Three.js with React Three Fiber | Used selectively, with a 2D fallback when WebGL is missing |
 | Backend | FastAPI, SQLAlchemy 2, Pydantic | Typed endpoints and generated OpenAPI docs |
 | Routing | NetworkX A* with per-profile costs | Transparent weights, so every route can explain itself |
-| AI | Gemini, Groq and Nebius through one OpenAI-compatible client, with a bring-your-own-key option | Classification reads messy text and photos with a schema and the taxonomy. Translation and route descriptions use plain text. Routing, scores, hotspots, preflight and alerts use no AI |
+| AI | Nebius Token Factory through one OpenAI-compatible client, with keyword rules as the fallback | Classification reads messy text with a schema and the taxonomy. Translation and route descriptions use plain text. Routing, scores, hotspots, preflight and alerts use no AI |
 | Hosting | GitHub Pages, Render, Supabase (free tiers) | $0 demo. Auth stays in FastAPI; Supabase is Postgres and Storage only. See [DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | Data | OpenStreetMap via Overpass (ODbL) | Real pedestrian network, not a synthetic grid |
 
@@ -220,11 +220,9 @@ The app runs without any AI key: suggestions come from keyword rules, labelled *
 
 | Provider | Variable | Get a key | Photos |
 |---|---|---|---|
-| Google Gemini | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey) | Yes |
-| Groq | `GROQ_API_KEY` | [GroqCloud console](https://console.groq.com/keys) | No |
-| Nebius (optional) | `NEBIUS_API_KEY` | [Nebius Token Factory](https://tokenfactory.nebius.com/project/api-keys) | Only with `NEBIUS_VISION=true` |
+| Nebius | `NEBIUS_API_KEY` | [Nebius Token Factory](https://tokenfactory.nebius.com/project/api-keys) | Required for AI features. Text only unless `NEBIUS_VISION=true` |
 
-Set `AI_PROVIDER=cloud` (the default) and restart the API. The startup log lists which keys it found. Anyone can also paste their own key in **Settings**; it stays in that browser tab and is sent only with AI requests. Details and free-tier limits are in [DEPLOYMENT.md](docs/DEPLOYMENT.md#ai-keys-and-free-tiers).
+Set `NEBIUS_API_KEY` and `AI_PROVIDER=cloud` (the default), then restart the API. The startup log says whether the key was found. Details and free-tier limits are in [DEPLOYMENT.md](docs/DEPLOYMENT.md#ai-keys-and-free-tiers).
 
 </details>
 
@@ -246,8 +244,8 @@ Then open http://localhost:3000. The Postgres path (Alembic migrations and seedi
 
 | Suite | Count | Command | Covers |
 |---|---:|---|---|
-| Backend | 187 | `pytest` | Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, no writes, offline message), translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, BYOK, CORS, deploy config |
-| Frontend unit | 86 | `npm test` | Nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, BYOK key handling, axe checks |
+| Backend | 183 | `pytest` | Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, no writes, offline message), translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
+| Frontend unit | 84 | `npm test` | Nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, axe checks |
 | End-to-end | 31 | `npm run test:e2e` | Filing a report, manager workflow, route avoidance, axe on 9 pages, overflow at desktop, mobile and 390 px. Point `E2E_BASE_URL` at the live site to run it there |
 
 The E2E suite files a real report and edits an issue, so reseed afterwards.

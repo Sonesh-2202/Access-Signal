@@ -41,11 +41,11 @@ Authenticated endpoints take `Authorization: Bearer <access_token>`. Errors retu
 | GET | `/api/issues/assignees`, `/api/issues/stats` | staff | Helpers |
 | GET | `/api/analytics/overview\|trends\|categories\|resolution\|heat\|coverage\|hotspots` | – | Public analytics |
 | POST | `/api/analytics/hotspots/recalculate` | staff | Re-cluster |
-| POST | `/api/routing/describe` | user (BYOK on AI) | Plan a route from one sentence `{text}`. A cloud model reads it into place names and limits, the router plans it, and a model explains it. Returns `{answer, source, model, route}`; `source` is null when no model wrote the explanation. Writes nothing. Without a cloud key: 503 |
+| POST | `/api/routing/describe` | user, rate limited | Plan a route from one sentence `{text}`. A cloud model reads it into place names and limits, the router plans it, and a model explains it. Returns `{answer, source, model, route}`; `source` is null when no model wrote the explanation. Writes nothing. Without a cloud key: 503 |
 | GET | `/api/rides` | – | Curated accessible ride services: name, kind, phone, `tel` for tel: links, https link, source page. Public; no AI |
 | POST | `/api/rides/draft` | – | A fixed dispatcher message `{pickup, dropoff, barrier, passengers}` for review. Returns `{text, source: template, preview: true, label}`. No AI; writes nothing |
 | GET | `/api/places/{id}/preflight` | – | Good / Caution / Blocked with tagged reasons, sources and screen-reader text. Rules only |
-| POST | `/api/reports/translate` | user (BYOK on AI) | Translation draft `{text, target}` returns `{original, translation, target, source, model, label}`. Writes nothing |
+| POST | `/api/reports/translate` | user, rate limited | Translation draft `{text, target}` returns `{original, translation, target, source, model, label}`. Writes nothing |
 | GET | `/api/alerts/push` | – | `{enabled, public_key}`. Push is off unless VAPID keys are set |
 | POST | `/api/alerts/push-subscriptions` | user | Subscribe this browser `{endpoint (https), keys: {p256dh, auth}}` |
 | POST | `/api/alerts/push-subscriptions/unsubscribe` | user | Remove this browser's subscription `{endpoint}` |

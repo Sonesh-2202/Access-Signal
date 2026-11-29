@@ -10,14 +10,12 @@ from app.core.ratelimit import client_ip
 PAGES = "https://demo-owner.github.io"
 
 
-def test_cors_allows_configured_pages_origin_with_byok_headers(client):
+def test_cors_allows_configured_pages_origin(client):
     r = client.options("/api/reports/classify", headers={
         "Origin": PAGES, "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "authorization,content-type,x-ai-provider,x-ai-key"})
+        "Access-Control-Request-Headers": "authorization,content-type"})
     assert r.status_code == 200
     assert r.headers["access-control-allow-origin"] == PAGES
-    allowed = r.headers["access-control-allow-headers"].lower()
-    assert "x-ai-key" in allowed and "x-ai-provider" in allowed
     r = client.get("/api/health", headers={"Origin": PAGES})
     assert r.headers["access-control-allow-origin"] == PAGES
 

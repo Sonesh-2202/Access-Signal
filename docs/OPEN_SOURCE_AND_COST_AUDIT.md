@@ -1,4 +1,4 @@
-# Open source and cost audit
+﻿# Open source and cost audit
 
 Policy: no paid services and no proprietary runtime dependencies. The app runs with no API keys: classification falls back to keyword rules and the assistant is offline. The hosted demo uses free tiers only (listed below); none of them is required to run the app.
 
@@ -6,9 +6,7 @@ Policy: no paid services and no proprietary runtime dependencies. The app runs w
 
 | Service | Used for | Cost | Key needed | Notes |
 |---|---|---|---|---|
-| Google Gemini API, free tier | AI classification, translation and route descriptions (text + photos) | $0 | Yes | Free-tier content may be used to improve Google's products. Do not paste personal details |
-| GroqCloud, free plan | Hosted demo AI (text) | $0 | Yes | Optional second tier |
-| Nebius Token Factory | Hosted demo AI | Existing credits | Yes | Optional; never the default |
+| Nebius Token Factory | Hosted demo AI (text) | Existing project credits | Yes | The only configured cloud tier. Free-tier data policy does not apply; Nebius data policy applies |
 | Supabase, free plan | Hosted Postgres and photo storage | $0 | Yes (server-side) | Pauses after 7 idle days |
 | Render, free web service | Hosted API | $0 | No (account) | Sleeps after 15 idle minutes |
 | GitHub Pages and Actions | Hosted frontend, keep-warm ping, seed job | $0 | No | Public repository |

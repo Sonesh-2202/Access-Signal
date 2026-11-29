@@ -1,4 +1,4 @@
-# Project status
+﻿# Project status
 
 Status against `docs/IMPLEMENTATION_PLAN.md`, November 16, 2026, updated for the cloud-only refactor described at the end of this file.
 
@@ -12,7 +12,7 @@ Status against `docs/IMPLEMENTATION_PLAN.md`, November 16, 2026, updated for the
 | 4 | Backend auth | Done, verified | bcrypt, JWT, rotating refresh tokens with replay detection, rate limiting, roles |
 | 5 | Frontend auth | Done, verified | Login, register with strength meter, protected and staff routes, persistent session |
 | 6 | Report API | Done, verified | Creation, uploads with magic-byte check and EXIF stripping, evidence, spatial list, detail, nearby |
-| 7 | AI classification | Done, verified (mocked) | Cloud provider chain (BYOK, then Gemini, Groq, Nebius) with JSON-schema output, image input, fallbacks to keyword rules. No real provider call has been made (see Not verified) |
+| 7 | AI classification | Done, verified (mocked) | Nebius Token Factory is the only configured cloud tier, with JSON-schema output and keyword rules as the fallback. No real Nebius call has been made (see Not verified) |
 | 8 | Report creation flow | Done, verified (E2E) | Location picker, photos, voice with live transcription, AI preview, category cascade, duplicate check, draft preview |
 | 9 | Report list and detail | Done, verified | Infinite scroll, filters, evidence viewer, confidence breakdown, community verify |
 | 10 | Map foundation | Done, verified | MapLibre, configurable tiles, controls, Nominatim search, geolocation, list-only mode |
@@ -43,9 +43,9 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for how to run each mode.
 
 | # | Task | Status | Notes |
 |---|---|---|---|
-| 33 | Cloud tiers (Mode A) | Done, verified (mocked) | `GeminiProvider`, `GroqProvider`, `NebiusProvider` share one prompt, schema and parser, with `AI_CLOUD_ORDER` setting the order. Photo rejection logged once, then text only. Every result carries `source`, `model`, `images_reviewed`, `fallback_reason`; the UI labels the tier |
+| 33 | Cloud tiers (Mode A) | Done, verified (mocked) | Gemini and Groq provider code remains but is not configured. Nebius is the default order. Every result carries `source`, `model`, `images_reviewed`, `fallback_reason`; the UI labels the tier |
 | 34 | Keyword rules as the last tier | Done, verified | `HeuristicProvider` answers when no cloud tier does, labelled `heuristic` and "Keyword rules, AI offline" in the UI |
-| 35 | BYOK | Done, verified | Settings page and report-form dialog. Key in tab `sessionStorage` only, sent as `X-AI-Provider`/`X-AI-Key` to classification and chat endpoints only; never stored, logged or echoed (tested). Separate per-IP limits for classification (20/min) and chat (10/min); AI endpoints capped at 16 KB and 64 KB bodies |
+| 35 | BYOK | Removed | Personal keys were removed entirely. The API no longer reads `X-AI-Provider` or `X-AI-Key`, and the Settings panel and key store are gone |
 | 36 | Supabase Storage backend | Done, verified (mocked) | `LocalDiskStorage` default; `SupabaseStorage` uploads server-side with the service key, private bucket, 300 s signed URLs. Tests prove drafts and deleted reports never get a signed URL, URLs expire, EXIF is stripped before upload |
 | 37 | Supabase Postgres + seeding | Done, verified on PostGIS | URL normalisation (psycopg 3, TLS), migration `0002` enables PostGIS. Seed is one transaction, idempotent, a one-off GitHub Actions job. Verified on `postgis/postgis:16-3.4`: seed from empty, second run skipped, `alembic check` clean |
 | 38 | Hosted API config | Done | `render.yaml` (free plan, one worker on `$PORT`), production guard on `SECRET_KEY`, gzip, CORS allow-list with validation, `TRUSTED_PROXY_HOPS` |
@@ -70,6 +70,17 @@ The local model server path and the triage agents were removed. The app now uses
 | 50 | Preflight brief (rules only) | Done, verified (unit) | Good, Caution or Blocked from rules, with tagged reasons, sources and a screen-reader sentence on each place page. The AI summary was removed |
 | 51 | Multilingual reporting (AI-6) | Done, verified (unit) | A translation of a report draft is labelled as a draft and must be reviewed before it is used. The original and its language are stored with the report. The preferred language is kept on this device. The assistant replies were removed with the assistant |
 | 52 | Proximity alerts near me (no AI) | Done, verified (unit and API; push faked) | Opt-in location, 100/250/500 m, a 24-hour expiry, and a one-off *Near you now* check that stores nothing. Dedupe per record and person. Pushes carry generic text only. `scripts/check_corridors.py` runs it with the saved-route checks. The scheduled workflow is off by default |
+
+### Nebius-only, no personal keys, and project agents
+
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 53 | Remove personal AI keys | Done, verified (tests) | Backend, Settings panel, key store, report-form dialog, CORS headers, env vars, and docs. Backend 183 tests and frontend 84 tests pass after removal |
+| 54 | Nebius as the cloud tier | Done, verified (mocked) | `AI_CLOUD_ORDER` defaults to `nebius`. `NEBIUS_API_KEY` is a server setting only. Hosted demo runs on the project's Nebius credits |
+| 55 | Kiro project configuration | Done | `.kiro/steering` (project, frontend, backend), `.kiro/hooks` (typecheck on save, backend tests on save, config-to-docs drift check), `.kiro/agents` (accessibility-reviewer, privacy-reviewer, ride-data-checker, test-runner) |
+| 56 | Product agent: stale follow-up for staff | Not started | Planned: a scheduled read-only check that drafts nudges for stuck reports. A person approves each draft before it is sent |
+
+The Nebius default model `meta-llama/Llama-3.3-70B-Instruct` is not on Nebius's December 2026 removal list. That list names two Nemotron models, which leave Serverless on December 24, 2026. Confirm with `GET /v1/models` before each release.
 
 **Demo credentials are public on purpose.** The four demo accounts (password `Signal-demo-2026`) are published in the README and DEPLOYMENT.md so judges can sign in. They exist only in the disposable demo database, which is reset between sessions. Don't reuse that database or password for anything real.
 

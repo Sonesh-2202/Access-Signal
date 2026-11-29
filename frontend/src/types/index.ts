@@ -72,8 +72,7 @@ export interface AIStatus {
   fallback_enabled: boolean
   mode?: 'cloud' | 'none'
   tiers?: AITier[]
-  byok?: { enabled: boolean; providers: CloudProvider[] }
-  /** Server tier only. Describing a route and translating a draft use this tier, or a user's own key. */
+  /** Describing a route and translating a draft use this server tier. */
   text_ai?: TextAIStatus
 }
 

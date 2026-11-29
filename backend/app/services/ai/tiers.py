@@ -1,8 +1,7 @@
 """Shared access to the cloud model tiers for the few features that use AI: describing a route in
 plain words and translating a report draft. Classification has its own path (classifier.py).
 
-Tier order: a bring-your-own-key provider from the request first, then the server's keys in
-AI_CLOUD_ORDER. Keyword rules can't translate or read a sentence, so when no cloud tier answers
+Tier order: the server's keys in AI_CLOUD_ORDER, nebius by default. Keyword rules can't translate or read a sentence, so when no cloud tier answers
 the caller gets AIUnavailableError with a message that is safe to show."""
 
 import re
@@ -11,7 +10,7 @@ from app.services.ai.classifier import get_chain
 from app.services.ai.providers import Provider
 
 NO_TIER_MESSAGE = (
-    "This needs a cloud AI key. Add your own key in Settings, or ask the site operator to set one. "
+    "This needs a cloud AI key. Ask the site operator to set one. "
     "The rest of AccessSignal works without it."
 )
 FAILED_MESSAGE = (
@@ -33,9 +32,9 @@ def normalise_language(tag: str | None) -> str | None:
     return tag if _LANGUAGE_TAG.match(tag) else None
 
 
-def available_tiers(byok: Provider | None) -> list[Provider]:
-    """Available cloud tiers in order: the request's own key first, then the server's."""
-    tiers = ([byok] if byok is not None else []) + list(get_chain().providers)
+def available_tiers() -> list[Provider]:
+    """Available server-side cloud tiers in AI_CLOUD_ORDER order."""
+    tiers = list(get_chain().providers)
     return [p for p in tiers if p.status()["available"]]
 
 

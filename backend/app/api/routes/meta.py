@@ -8,7 +8,6 @@ from app.core.database import get_db
 from app.domain.taxonomy import CATEGORIES, ISSUE_STATUSES, PLACE_FEATURES
 from app.models import PathEdge, Report
 from app.services.ai.classifier import get_chain
-from app.services.ai.providers import CLOUD_PROVIDERS
 from app.utils.geo import SERVICE_AREA
 
 router = APIRouter(prefix="/api", tags=["meta"])
@@ -46,7 +45,6 @@ def ai_status() -> dict:
         **chain,
         "fallback_enabled": s.ai_fallback_enabled,
         "mode": s.ai_provider,
-        "byok": {"enabled": s.byok_enabled, "providers": list(CLOUD_PROVIDERS)},
         "text_ai": {
             "available": chain["available"],
             "tier": chain["provider"] if chain["available"] else None,

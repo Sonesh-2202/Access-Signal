@@ -26,8 +26,8 @@ def fake():
 @pytest.fixture
 def ai(fake, monkeypatch, fresh_chain):
     s = get_settings()
-    monkeypatch.setattr(s, "gemini_api_key", KEY)
-    monkeypatch.setattr(s, "gemini_api_base", fake.base)
+    monkeypatch.setattr(s, "nebius_api_key", KEY)
+    monkeypatch.setattr(s, "nebius_api_base", fake.base)
     reset_chain()
     fake.reply = "The entrance ramp is blocked by a delivery truck."
     return fake
@@ -47,7 +47,7 @@ def test_translation_is_a_labelled_draft_with_the_original_kept(client, user_hea
     body = r.json()
     assert body["original"] == SPANISH
     assert body["translation"] == ai.reply
-    assert body["target"] == "en" and body["source"] == "gemini" and body["model"]
+    assert body["target"] == "en" and body["source"] == "nebius" and body["model"]
     assert body["label"] == LABEL and "Review it before you file" in body["label"]
 
 
@@ -91,7 +91,7 @@ def _report_body(**extra) -> dict:
 
 
 def test_an_accepted_translation_is_filed_with_the_original_text(client, user_headers, ai):
-    record = {"language": "es", "original": SPANISH, "source": "gemini", "model": "fake-model", "reviewed": True}
+    record = {"language": "es", "original": SPANISH, "source": "nebius", "model": "fake-model", "reviewed": True}
     r = client.post("/api/reports", headers=user_headers, json=_report_body(translation=record))
     assert r.status_code == 201, r.text
     detail = client.get(f"/api/reports/{r.json()['id']}").json()
@@ -101,7 +101,7 @@ def test_an_accepted_translation_is_filed_with_the_original_text(client, user_he
 
 
 def test_a_translation_must_be_marked_reviewed(client, user_headers):
-    record = {"language": "es", "original": SPANISH, "source": "gemini", "model": None, "reviewed": False}
+    record = {"language": "es", "original": SPANISH, "source": "nebius", "model": None, "reviewed": False}
     r = client.post("/api/reports", headers=user_headers, json=_report_body(translation=record))
     assert r.status_code == 422
 

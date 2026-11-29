@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Backend tests on save",
+      "description": "Runs the backend pytest suite after a backend app file is saved. Windows path to the venv; on macOS or Linux change it to backend/.venv/bin/python. Takes about 80 seconds. Set enabled to false if that is too slow while editing.",
+      "trigger": "PostFileSave",
+      "matcher": "backend[\\\\/]app[\\\\/].*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "powershell -NoProfile -Command \"Push-Location backend; .\\.venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider; Pop-Location\""
+      },
+      "timeout": 240
+    }
+  ]
+}

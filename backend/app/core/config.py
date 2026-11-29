@@ -42,14 +42,14 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     auth_rate_limit_per_minute: int = 10
 
-    # AI. Cloud models only. Tiers: a bring-your-own-key provider from the request, then the
-    # server keys below in AI_CLOUD_ORDER, then keyword rules as the last resort.
+    # AI. Cloud models only. Tiers: the server keys below in AI_CLOUD_ORDER (Nebius by default),
+    # then keyword rules as the last resort.
     #   cloud   use the server keys that are set
     #   none    keyword rules only (no cloud calls from the server)
     ai_provider: AIProviderName = "cloud"
     ai_fallback_enabled: bool = True
     ai_timeout_seconds: float = 45.0
-    ai_cloud_order: Annotated[list[CloudProviderName], NoDecode] = ["gemini", "groq", "nebius"]
+    ai_cloud_order: Annotated[list[CloudProviderName], NoDecode] = ["nebius"]
     gemini_api_key: str | None = None
     gemini_api_base: str = "https://generativelanguage.googleapis.com/v1beta/openai"
     gemini_model: str = "gemini-3.5-flash-lite"
@@ -60,8 +60,6 @@ class Settings(BaseSettings):
     nebius_api_base: str = "https://api.tokenfactory.nebius.com/v1"
     nebius_model: str = "meta-llama/Llama-3.3-70B-Instruct"
     nebius_vision: bool = False
-    # Bring-your-own-key: a browser may send X-AI-Provider + X-AI-Key per request.
-    byok_enabled: bool = True
     classify_rate_limit_per_minute: int = 20
     classify_max_body_bytes: int = 16_384
 

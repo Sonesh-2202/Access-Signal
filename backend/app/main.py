@@ -93,7 +93,7 @@ app.add_middleware(
     allow_origins=get_settings().cors_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type", "X-AI-Provider", "X-AI-Key"],
+    allow_headers=["Authorization", "Content-Type"],
     max_age=600,
 )
 
