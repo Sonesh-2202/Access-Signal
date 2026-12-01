@@ -33,6 +33,7 @@ const paths: Record<string, string> = {
   plus: 'M10 4v12 M4 10h12',
   minus: 'M4 10h12',
   play: 'M6.5 4.5v11l9-5.5Z',
+  volume: 'M3.5 8h3l4-3.5v11L6.5 12h-3Z M13.5 7.5a3.5 3.5 0 0 1 0 5 M15.5 5.5a6.5 6.5 0 0 1 0 9',
   trash: 'M4 6h12 M8 6V4h4v2 M5.5 6l.75 10.5h7.5L14.5 6',
   // category pictograms
   ramp: 'M2.5 15.5h15 M2.5 15.5 14 8h3.5v7.5 M5 10.5V9',

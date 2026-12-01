@@ -8,6 +8,7 @@ import { Icon } from '@/components/common/Icon'
 import { TableRowSkeleton } from '@/components/common/Skeleton'
 import { Container, ErrorNote, PageHeader } from '@/components/layout/Layout'
 import { CategoryGlyph } from '@/components/reports/ReportRow'
+import { StaleFollowUps } from '@/components/dashboard/StaleFollowUps'
 import { useAsync, useDebounced, useDocumentTitle } from '@/hooks/useAsync'
 import { subLabel, useTaxonomy } from '@/hooks/useTaxonomy'
 import { api } from '@/services/api'
@@ -154,6 +155,8 @@ export default function Dashboard() {
       </div>
 
       {issues.error && <ErrorNote error={issues.error} onRetry={issues.reload} />}
+
+      <StaleFollowUps onApproved={issues.reload} />
 
       <div className="scroll-tray border-y border-hair" tabIndex={0} role="region" aria-label="Issues table, scrolls horizontally on small screens">
         <table className="w-full min-w-[880px] text-left text-sm">

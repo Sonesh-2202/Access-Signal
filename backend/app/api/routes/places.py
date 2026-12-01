@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -22,6 +22,7 @@ def _open_counts(db: Session, ids: list[str]) -> dict[str, int]:
 
 @router.get("", response_model=list[PlaceSummary])
 def list_places(
+    response: Response,
     q: str | None = Query(default=None, max_length=100),
     place_type: list[str] | None = Query(default=None, alias="type"),
     verification: list[str] | None = Query(default=None),
@@ -31,6 +32,7 @@ def list_places(
     limit: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
+    response.headers["Cache-Control"] = "public, max-age=60"
     stmt = select(Place).options(selectinload(Place.features))
     if q:
         like = f"%{q.strip()}%"
@@ -58,7 +60,8 @@ def list_places(
 
 
 @router.get("/types")
-def place_types(db: Session = Depends(get_db)) -> list[dict]:
+def place_types(response: Response, db: Session = Depends(get_db)) -> list[dict]:
+    response.headers["Cache-Control"] = "public, max-age=300"
     rows = db.execute(select(Place.place_type, func.count()).group_by(Place.place_type)
                       .order_by(func.count().desc())).all()
     return [{"type": t, "count": c} for t, c in rows]

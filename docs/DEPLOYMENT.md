@@ -168,7 +168,7 @@ All of these are platform environment variables. Nothing secret is committed; `.
 
 **Scheduled alert checks.** `python -m scripts.check_corridors` checks saved routes and alerts near me in one run. The workflow `.github/workflows/route-alerts.yml` runs it every 15 minutes. It is off unless the repository variable `ROUTE_ALERTS_ENABLED` is `true`, so forks and the public demo don't run it. To enable it, set the secret `DATABASE_URL` (the database the API uses) and, for browser push, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (generate them once with `python -m scripts.generate_vapid`), with `VAPID_SUBJECT` as an optional `mailto:` address. Without the VAPID keys alerts still reach the inbox, and only browser push is skipped. No cloud AI key is needed. GitHub may delay scheduled runs by several minutes.
 
-**Local models are not supported.** Earlier versions could call a model server running on the same machine. That path was removed to keep the product to one code path: cloud models with bring-your-own-key, then keyword rules. A setting that selects a local server now fails validation at startup. The old URL and model variables are ignored.
+**Local models are not supported.** Earlier versions could call a model server running on the same machine. That path was removed to keep the product to one code path: server-side cloud models, then keyword rules. A setting that selects a local server now fails validation at startup. The old URL and model variables are ignored.
 
 **Text features are read-only.** `POST /api/routing/describe` and `POST /api/reports/translate` read one sentence or draft, return text, and write nothing. They need sign-in, a rate limit, and the server's cloud key. Without one they say so. Nothing else uses a model.
 

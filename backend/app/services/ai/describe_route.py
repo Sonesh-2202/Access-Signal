@@ -109,19 +109,20 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
 
 
-def resolve_place(db: Session, query: str) -> tuple[Place | None, bool]:
+def resolve_place(db: Session, query: str) -> tuple[RoutePlace | None, bool]:
     """Find the one place whose name best matches the query. Returns (place, ambiguous).
     Exact name beats a phrase inside the name, which beats a match on every word. Ties are
     ambiguous and resolve to nothing, so the server never guesses between two places.
-    This reads the places table only. No geocoding service is called."""
+    This reads the places table only (lightweight column projection). No geocoding service is called."""
     words = _words(query)
     if not words:
         return None, False
     phrase = " ".join(words)
     best_score = 0
-    best: list[Place] = []
-    for p in db.scalars(select(Place)).all():
-        name = " ".join(_words(p.name))
+    best: list[RoutePlace] = []
+    rows = db.execute(select(Place.id, Place.name, Place.lat, Place.lng)).all()
+    for pid, pname, plat, plng in rows:
+        name = " ".join(_words(pname))
         if name == phrase:
             score = 3
         elif f" {phrase} " in f" {name} ":
@@ -130,6 +131,7 @@ def resolve_place(db: Session, query: str) -> tuple[Place | None, bool]:
             score = 1
         else:
             continue
+        p = RoutePlace(id=pid, name=pname, lat=plat, lng=plng)
         if score > best_score:
             best_score, best = score, [p]
         elif score == best_score:
@@ -146,11 +148,31 @@ def unsupported_features(intent: RouteIntent) -> list[str]:
             if ROUTE_FEATURE_PROFILES[f] is not None and intent.profile not in ROUTE_FEATURE_PROFILES[f]]
 
 
-def plan_from_intent(db: Session, intent: RouteIntent) -> RoutePlanResult:
+_CURRENT_LOC_TOKENS = {"current_location", "current location", "my location", "here"}
+
+
+def plan_from_intent(db: Session, intent: RouteIntent, *, origin: tuple[float, float] | None = None,
+                     origin_label: str | None = None) -> RoutePlanResult:
     """Turn a validated intent into a route. Every coordinate and distance comes from the places
-    table and the router."""
+    table (or the caller's own GPS origin when current_location is requested) and the router."""
     unsupported = unsupported_features(intent)
-    start, start_ambiguous = resolve_place(db, intent.start)
+    start_q = " ".join(_words(intent.start))
+    if start_q in _CURRENT_LOC_TOKENS:
+        if origin is not None:
+            start: RoutePlace | None = RoutePlace(
+                id="current-location",
+                name=(origin_label or "Your current location").strip()[:120] or "Your current location",
+                lat=origin[0],
+                lng=origin[1],
+            )
+            start_ambiguous = False
+        else:
+            return RoutePlanResult(
+                status="place_not_found", intent=intent, unsupported=unsupported,
+                message="Turn on Use my location (or name your starting place) so we know where to route from.",
+            )
+    else:
+        start, start_ambiguous = resolve_place(db, intent.start)
     end, end_ambiguous = resolve_place(db, intent.end)
     for query, place, ambiguous in ((intent.start, start, start_ambiguous), (intent.end, end, end_ambiguous)):
         if place is None:
@@ -161,8 +183,8 @@ def plan_from_intent(db: Session, intent: RouteIntent) -> RoutePlanResult:
                         "or pick the point on the route planner map.",
             )
     assert start is not None and end is not None
-    start_p = RoutePlace(id=start.id, name=start.name, lat=start.lat, lng=start.lng)
-    end_p = RoutePlace(id=end.id, name=end.name, lat=end.lat, lng=end.lng)
+    start_p = start
+    end_p = end
     if start.id == end.id:
         return RoutePlanResult(status="no_route", intent=intent, start=start_p, end=end_p, unsupported=unsupported,
                                message="The start and the destination are the same place.")
@@ -245,11 +267,12 @@ def _explain(question: str, result: RoutePlanResult) -> tuple[str, str, str | No
     return None
 
 
-def describe_route(db: Session, question: str) -> DescribeResult:
+def describe_route(db: Session, question: str, *, origin: tuple[float, float] | None = None,
+                   origin_label: str | None = None) -> DescribeResult:
     """Plan a route from a plain-words request and explain it. If the explanation can't be written,
     the planned route is still returned with the router's own message, and source is None."""
     intent, tier = extract_route_intent(question)
-    result = plan_from_intent(db, intent)
+    result = plan_from_intent(db, intent, origin=origin, origin_label=origin_label)
     if result.route is None:
         return DescribeResult(result=result, answer=result.message, source=tier.name, model=tier.model)
     explained = _explain(question, result)

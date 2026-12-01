@@ -13,9 +13,11 @@ from app.api.serializers import history_out, issue_out, report_detail
 from app.core.database import get_db
 from app.domain.taxonomy import ISSUE_PRIORITIES, subcategory_info
 from app.models import Evidence, Issue, IssueHistory, Report, User
-from app.schemas import IssueDetail, IssuePage, IssueUpdate
+from app.schemas import IssueDetail, IssueNudgeIn, IssueNudgeOut, IssuePage, IssueUpdate, StaleFollowUpDraft
 from app.services import issues as issue_service
+from app.services.alerts.notify import notify
 from app.services.alerts.reverify import notify_reverification
+from app.services.stale_followup import DEFAULT_STALE_DAYS, find_stale_drafts
 
 router = APIRouter(prefix="/api/issues", tags=["issues"])
 
@@ -84,6 +86,60 @@ def stats(_: User = Depends(manager_only), db: Session = Depends(get_db)) -> dic
         select(Issue.priority, func.count()).where(Issue.deleted_at.is_(None), Issue.status != "resolved")
         .group_by(Issue.priority)).all())
     return {"by_status": by_status, "open_by_priority": by_priority}
+
+
+@router.get("/stale-drafts", response_model=list[StaleFollowUpDraft])
+def stale_drafts(
+    days: int = Query(default=DEFAULT_STALE_DAYS, ge=1, le=90),
+    _: User = Depends(manager_only),
+    db: Session = Depends(get_db),
+) -> list[StaleFollowUpDraft]:
+    """Read-only check for unresolved issues untouched for `days`+ days. Drafts require staff approval."""
+    return [
+        StaleFollowUpDraft(
+            issue=issue_out(d.issue),
+            age_days=d.age_days,
+            reason=d.reason,
+            recommended_action=d.recommended_action,
+            draft_message=d.draft_message,
+        )
+        for d in find_stale_drafts(db, stale_days=days)
+    ]
+
+
+@router.post("/{issue_id}/nudge", response_model=IssueNudgeOut)
+def send_nudge(
+    issue_id: str,
+    body: IssueNudgeIn,
+    user: User = Depends(manager_only),
+    db: Session = Depends(get_db),
+) -> IssueNudgeOut:
+    """Record a staff-approved follow-up nudge in the audit trail (and notify assignee if assigned)."""
+    i = db.get(Issue, issue_id)
+    if i is None or i.deleted_at is not None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Issue not found")
+    now = datetime.now(UTC)
+    i.history.append(IssueHistory(
+        changed_by=user.id,
+        old_status=i.status,
+        new_status=i.status,
+        notes=f"Follow-up nudge: {body.message.strip()}",
+    ))
+    i.updated_at = now
+    notified = False
+    if i.assigned_to and i.assigned_to != user.id:
+        # Privacy rule: push/inbox text carries no addresses, names or report text.
+        item = notify(
+            db,
+            i.assigned_to,
+            kind="issue_nudge",
+            title="Follow-up requested on an assigned issue",
+            body="A staff reviewer requested a status update on one of your assigned issues. Check the dashboard.",
+            dedupe_key=f"nudge:{i.id}:{now.strftime('%Y%m%d%H%M')}",
+        )
+        notified = item is not None
+    db.commit()
+    return IssueNudgeOut(issue_id=i.id, recorded_at=now, notified_assignee=notified)
 
 
 @router.get("/export")

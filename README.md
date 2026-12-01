@@ -15,7 +15,7 @@ Community-reported accessibility conditions for Midtown and Lower Manhattan, che
 ![MapLibre](https://img.shields.io/badge/MapLibre_GL-5-1C1B19?style=flat-square&logo=maplibre&logoColor=F4F1EA)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.11+-1C1B19?style=flat-square&logo=fastapi&logoColor=F4F1EA)
 ![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-1C1B19?style=flat-square&logo=postgresql&logoColor=F4F1EA)
-![Tests](https://img.shields.io/badge/tests-187_passing-A8360F?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-285_passing-A8360F?style=flat-square)
 ![Cost](https://img.shields.io/badge/running_cost-%240-A8360F?style=flat-square)
 ![License](https://img.shields.io/badge/code-MIT-1C1B19?style=flat-square)
 ![Data](https://img.shields.io/badge/data-OpenStreetMap_ODbL-1C1B19?style=flat-square)
@@ -244,9 +244,9 @@ Then open http://localhost:3000. The Postgres path (Alembic migrations and seedi
 
 | Suite | Count | Command | Covers |
 |---|---:|---|---|
-| Backend | 190 | `pytest` | Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, no writes, offline message), translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
-| Frontend unit | 85 | `npm test` | Nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, axe checks |
-| End-to-end | 31 | `npm run test:e2e` | Filing a report, manager workflow, route avoidance, axe on 9 pages, overflow at desktop, mobile and 390 px. Point `E2E_BASE_URL` at the live site to run it there |
+| Backend | 195 | `pytest` | Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, GPS origin, no writes, offline message), stale issue follow-up drafts, translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
+| Frontend unit | 90 | `npm test` | Voice navigation and geo-progress math, stale follow-up drafts, nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, axe checks |
+| End-to-end | 31+ | `npm run test:e2e` | Filing a report, manager workflow, route avoidance & voice guidance, place preflight, axe on 10 pages, overflow at desktop, mobile and 390 px. Point `E2E_BASE_URL` at the live site to run it there |
 
 The E2E suite files a real report and edits an issue, so reseed afterwards.
 
@@ -266,7 +266,7 @@ The E2E suite files a real report and edits an issue, so reseed afterwards.
 
 ## Principles
 
-- **Zero running cost.** Nothing needs a key to run. The hosted demo uses free tiers only; anyone can bring their own AI key.
+- **Zero running cost.** Nothing needs a key to run. The hosted demo uses free tiers only, with server-side Nebius AI credits and deterministic keyword rules as fallback.
 - **Explainable by default.** Every score, route and hotspot shows its reasons.
 - **No single channel.** The map always has a list beside it, charts have tables, routes have written directions, and the route planner's description box sits beside the form, not in place of it.
 - **Human decisions stay human.** AI reads messy text and can draft a translation, and a person reviews it before anything is filed. Routes, scores, hotspots and alerts are rules. Staff confirm, assign and resolve.

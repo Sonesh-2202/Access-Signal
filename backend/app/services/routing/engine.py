@@ -119,7 +119,18 @@ def load_graph(db: Session, force: bool = False) -> RoutingGraph:
     global _graph
     with _lock:
         if _graph is None or force:
-            rows = db.scalars(select(PathEdge)).all()
+            # Column-only projection avoids hydrating 24k+ full ORM models on startup/cold start.
+            rows = db.execute(
+                select(
+                    PathEdge.id,
+                    PathEdge.from_node,
+                    PathEdge.to_node,
+                    PathEdge.coords,
+                    PathEdge.length_m,
+                    PathEdge.name,
+                    PathEdge.accessibility_attributes,
+                )
+            ).all()
             _graph = RoutingGraph([
                 EdgeData(r.id, r.from_node, r.to_node, r.coords, r.length_m, r.name or "unnamed street",
                          r.accessibility_attributes or {})

@@ -66,6 +66,10 @@ test('wheelchair route avoids the Union Square curb cut', async ({ page }) => {
   await go(page, '/route?from=40.7338,-73.9925&to=40.7362,-73.9893&profile=wheelchair')
   await expect(page.getByText(/Avoids 1 reported barrier on the shortest walking route/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Directions' })).toBeVisible()
+  await page.getByRole('button', { name: /Start voice guidance/i }).click()
+  await expect(page.getByRole('button', { name: /Stop guidance/i })).toBeVisible()
+  await page.getByRole('button', { name: /^Next$/i }).click()
+  await page.getByRole('button', { name: /Stop guidance/i }).click()
   await noHorizontalOverflow(page)
 })
 
@@ -146,3 +150,12 @@ for (const path of ['/terms', '/privacy', '/accessibility', '/methodology', '/pl
     expect(await axe(page)).toEqual([])
   })
 }
+
+test('place profile shows preflight brief and passes axe', async ({ page }) => {
+  await go(page, '/places')
+  await page.getByRole('link').filter({ hasText: /Terminal|Hospital|Square|Station/i }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByText(/Good|Caution|Blocked/).first()).toBeVisible()
+  await noHorizontalOverflow(page)
+  expect(await axe(page)).toEqual([])
+})

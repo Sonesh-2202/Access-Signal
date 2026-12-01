@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from functools import lru_cache
+
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -23,8 +25,8 @@ def health(db: Session = Depends(get_db)) -> dict:
     }
 
 
-@router.get("/meta/taxonomy")
-def taxonomy() -> dict:
+@lru_cache(maxsize=1)
+def _taxonomy_payload() -> dict:
     return {
         "categories": [
             {"key": k, "label": v["label"],
@@ -35,6 +37,12 @@ def taxonomy() -> dict:
         "issue_statuses": list(ISSUE_STATUSES),
         "service_area": SERVICE_AREA,
     }
+
+
+@router.get("/meta/taxonomy")
+def taxonomy(response: Response) -> dict:
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return _taxonomy_payload()
 
 
 @router.get("/meta/ai-status")

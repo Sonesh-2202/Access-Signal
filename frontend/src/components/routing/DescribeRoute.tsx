@@ -1,38 +1,116 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
-import { Field, Textarea } from '@/components/common/Field'
+import { Checkbox, Field, Textarea } from '@/components/common/Field'
+import { Icon } from '@/components/common/Icon'
 import { api } from '@/services/api'
 import { useAuth } from '@/stores/auth'
 import type { DescribeReply, RoutePlanResult } from '@/types'
 import { announce } from '@/utils/announce'
 import { aiSourceShort, routeSourceNote } from '@/utils/aiSource'
+import { currentPosition } from '@/utils/geolocation'
+import { canSpeak, createSpeechRecognition, hasSpeechRecognition, speak, stopSpeaking, type SpeechRecognitionLike } from '@/utils/speech'
 
 /**
- * Describe a route in plain words. A cloud model reads the request into a route with place names,
+ * Describe or speak a route in plain words. A cloud model reads the request into a route with place names,
  * the existing router plans it, and the model explains it. Nothing is drawn until the person asks.
  */
-export function DescribeRoute({ onShow }: { onShow: (plan: RoutePlanResult) => void }) {
+export function DescribeRoute({
+  onShow,
+  onStartGuidance,
+}: {
+  onShow: (plan: RoutePlanResult) => void
+  onStartGuidance?: (plan: RoutePlanResult) => void
+}) {
   const user = useAuth((s) => s.user)
   const headingId = useId()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [useGps, setUseGps] = useState(false)
+  const [speakReply, setSpeakReply] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reply, setReply] = useState<DescribeReply | null>(null)
+  const recRef = useRef<SpeechRecognitionLike | null>(null)
 
-  async function describe(e: FormEvent) {
-    e.preventDefault()
+  const canMic = hasSpeechRecognition()
+
+  useEffect(() => () => {
+    recRef.current?.stop()
+    stopSpeaking()
+  }, [])
+
+  async function submitText(raw: string) {
+    const q = raw.trim()
+    if (q.length < 3) return
     setBusy(true)
     setError(null)
     setReply(null)
     try {
-      const r = await api.describeRoute(text.trim())
+      let origin: [number, number] | undefined
+      if (useGps) {
+        try {
+          const pos = await currentPosition()
+          origin = [pos.lat, pos.lng]
+        } catch {
+          setError('Could not read your GPS location. Name a starting place or uncheck Use my location.')
+          setBusy(false)
+          return
+        }
+      }
+      const r = origin ? await api.describeRoute(q, { origin }) : await api.describeRoute(q)
       setReply(r)
+      const spoken = r.route.status === 'planned' ? r.answer : r.route.message
       announce(r.route.status === 'planned' ? 'Route planned from your words' : r.route.message)
+      if (speakReply && canSpeak()) speak(spoken)
     } catch (err) {
       setError((err as Error).message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  function describe(e: FormEvent) {
+    e.preventDefault()
+    void submitText(text)
+  }
+
+  function toggleSpeakTrip() {
+    if (listening) {
+      recRef.current?.stop()
+      recRef.current = null
+      setListening(false)
+      return
+    }
+    const r = createSpeechRecognition()
+    if (!r) return
+    r.continuous = false
+    r.interimResults = true
+    r.lang = 'en-US'
+    let finalTranscript = ''
+    r.onresult = (e) => {
+      let interim = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i]
+        if (res.isFinal) finalTranscript += res[0].transcript + ' '
+        else interim += res[0].transcript
+      }
+      const combined = (finalTranscript + interim).trim()
+      if (combined) setText(combined)
+    }
+    r.onerror = () => setListening(false)
+    r.onend = () => {
+      setListening(false)
+      const q = finalTranscript.trim()
+      if (q.length >= 3) void submitText(q)
+    }
+    try {
+      r.start()
+      recRef.current = r
+      setListening(true)
+      announce('Listening for your route request')
+    } catch {
+      setListening(false)
     }
   }
 
@@ -42,8 +120,8 @@ export function DescribeRoute({ onShow }: { onShow: (plan: RoutePlanResult) => v
         Describe your route
       </h2>
       <p className="mt-0.5 text-xs text-muted">
-        Say the trip in your own words. A cloud AI model reads the request and explains the route. The router plans it. Only
-        places on the places list can be used as start and destination.
+        Say or type the trip in your own words. A cloud AI model reads the request and explains the route. The router plans it. Only
+        places on the places list (or your GPS location) can be used as start and destination.
       </p>
       {!user ? (
         <p className="mt-1 text-sm">
@@ -55,12 +133,44 @@ export function DescribeRoute({ onShow }: { onShow: (plan: RoutePlanResult) => v
       ) : (
         <form onSubmit={describe} className="mt-1 flex flex-col gap-1">
           <Field label="Your request">
-            <Textarea rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+            <Textarea
+              rows={2}
+              maxLength={1000}
+              placeholder="e.g. Step-free from Union Square to Grand Central"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
           </Field>
-          <div>
+          <div className="flex flex-wrap gap-2">
+            <Checkbox
+              label="Use my location as start"
+              checked={useGps}
+              onChange={(e) => setUseGps(e.target.checked)}
+            />
+            {canSpeak() && (
+              <Checkbox
+                label="Speak AI reply aloud"
+                checked={speakReply}
+                onChange={(e) => setSpeakReply(e.target.checked)}
+              />
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1">
             <Button type="submit" variant="ghost" size="sm" busy={busy} disabled={!text.trim()}>
               Plan from my words
             </Button>
+            {canMic && (
+              <Button
+                type="button"
+                variant={listening ? 'primary' : 'ghost'}
+                size="sm"
+                aria-pressed={listening}
+                onClick={toggleSpeakTrip}
+                icon={<Icon name={listening ? 'stop' : 'mic'} size={16} />}
+              >
+                {listening ? 'Stop listening' : 'Speak trip'}
+              </Button>
+            )}
           </div>
         </form>
       )}
@@ -69,12 +179,20 @@ export function DescribeRoute({ onShow }: { onShow: (plan: RoutePlanResult) => v
           {error}
         </p>
       )}
-      {reply && <Reply reply={reply} onShow={onShow} />}
+      {reply && <Reply reply={reply} onShow={onShow} onStartGuidance={onStartGuidance} />}
     </section>
   )
 }
 
-function Reply({ reply, onShow }: { reply: DescribeReply; onShow: (plan: RoutePlanResult) => void }) {
+function Reply({
+  reply,
+  onShow,
+  onStartGuidance,
+}: {
+  reply: DescribeReply
+  onShow: (plan: RoutePlanResult) => void
+  onStartGuidance?: (plan: RoutePlanResult) => void
+}) {
   const { route } = reply
   if (route.status !== 'planned' || !route.start || !route.end) {
     return <p className="mt-1 text-sm">{route.message}</p>
@@ -96,10 +214,32 @@ function Reply({ reply, onShow }: { reply: DescribeReply; onShow: (plan: RoutePl
         <p className="text-sm">Not enforced for this profile: {route.unsupported.map((f) => f.replace(/_/g, ' ')).join(', ')}.</p>
       )}
       <p className="text-xs text-muted">{routeSourceNote}</p>
-      <div>
+      <div className="flex flex-wrap gap-1">
         <Button type="button" variant="primary" size="sm" onClick={() => onShow(route)}>
           Show this route on the map
         </Button>
+        {onStartGuidance && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => onStartGuidance(route)}
+            icon={<Icon name="volume" size={16} />}
+          >
+            Start voice guidance
+          </Button>
+        )}
+        {canSpeak() && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => speak(reply.answer)}
+            icon={<Icon name="volume" size={16} />}
+          >
+            Read aloud
+          </Button>
+        )}
       </div>
     </div>
   )

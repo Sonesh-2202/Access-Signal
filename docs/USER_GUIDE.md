@@ -31,7 +31,7 @@ On any report page you can answer **Still there** or **It's cleared**. That's ho
 - **Issue queue** (`/dashboard`): click a pipeline stage to filter. Sorted by priority, then confidence. Export CSV or JSON.
 - **Issue page**: move the issue through its workflow, assign it, change priority, and add notes. Resolving needs a description of the fix and optionally a photo.
 - **Near you now** on the home page checks what is open within 250 m of where you are, once per press. To be alerted about changes, turn on **alerts near me** in Settings. You choose the distance (100, 250 or 500 m) and can turn it off at any time, which also forgets your location. Alerts never contain an address or report text.
-- **Describe your route** on the route planner turns one sentence into a route, using a cloud AI key. Without a key, use the form on the same page.
+- **Describe or speak your route** on the route planner turns one sentence (typed or spoken with the microphone) into a route, using the server's cloud AI key, with optional **Use my location as start**. Once planned, press **Start voice guidance** for turn-by-turn spoken directions with live GPS tracking, walk simulation, and barrier cautions. Without a key, use the form on the same page.
 
 ## Developer setup
 

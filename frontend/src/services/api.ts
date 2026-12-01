@@ -23,6 +23,7 @@ import type {
   Hotspot,
   Issue,
   IssueDetail,
+  IssueNudgeOut,
   Overview,
   PlaceDetail,
   PlaceSummary,
@@ -30,6 +31,7 @@ import type {
   ReportDetail,
   ReportPage,
   RouteResponse,
+  StaleFollowUpDraft,
   Taxonomy,
   TokenPair,
   User,
@@ -145,10 +147,40 @@ async function withFallback<T>(live: () => Promise<T>, local: () => T, label: st
 }
 
 let firstProbe: Promise<void> | null = null
+const readCache = new Map<string, { value: unknown; expiresAt: number }>()
+const inflightReads = new Map<string, Promise<unknown>>()
+
+export function clearApiCache() {
+  readCache.clear()
+  inflightReads.clear()
+}
+
+/** Deduplicates concurrent identical reads and caches successful responses briefly to reduce load waterfalls. */
+function cachedRead<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
+  const mode = useDataSource.getState().mode
+  const fullKey = `${mode}:${useDataSource.getState().epoch}:${key}`
+  const hit = readCache.get(fullKey)
+  if (hit && hit.expiresAt > Date.now()) return Promise.resolve(hit.value as T)
+  const active = inflightReads.get(fullKey)
+  if (active) return active as Promise<T>
+  const p = loader()
+    .then((val) => {
+      if (useDataSource.getState().mode === mode) {
+        readCache.set(fullKey, { value: val, expiresAt: Date.now() + ttlMs })
+      }
+      return val
+    })
+    .finally(() => {
+      inflightReads.delete(fullKey)
+    })
+  inflightReads.set(fullKey, p)
+  return p
+}
 
 /** Test hook: forget the outcome of the first request. */
 export function resetDataSourceProbe() {
   firstProbe = null
+  clearApiCache()
 }
 
 async function runLive<T>(live: () => Promise<T>, fromLocal: () => T, label: string): Promise<T> {
@@ -283,8 +315,8 @@ export const api = {
   me: () => request<User>('GET', '/api/auth/me'),
 
   // meta
-  taxonomy: () => withFallback(() => request<Taxonomy>('GET', '/api/meta/taxonomy'), local.taxonomy, 'taxonomy'),
-  aiStatus: () => withFallback(() => request<AIStatus>('GET', '/api/meta/ai-status'), local.aiStatus, 'ai-status'),
+  taxonomy: () => cachedRead('taxonomy', 300_000, () => withFallback(() => request<Taxonomy>('GET', '/api/meta/taxonomy'), local.taxonomy, 'taxonomy')),
+  aiStatus: () => cachedRead('aiStatus', 60_000, () => withFallback(() => request<AIStatus>('GET', '/api/meta/ai-status'), local.aiStatus, 'ai-status')),
 
   // evidence
   uploadEvidence: (file: Blob, filename: string, extra: { transcription?: string; alt_text?: string } = {}) => {
@@ -300,25 +332,38 @@ export const api = {
     request<Classification>('POST', '/api/reports/classify', { body: { description, evidence_ids } }),
   duplicates: (body: { lat: number; lng: number; category: string; subcategory: string; description: string }) =>
     request<DuplicateCandidate[]>('POST', '/api/reports/duplicates', { body }),
-  createReport: (body: unknown) => request<ReportDetail>('POST', '/api/reports', { body }),
+  createReport: async (body: unknown) => {
+    const res = await request<ReportDetail>('POST', '/api/reports', { body })
+    clearApiCache()
+    return res
+  },
   reports: (query: Query, signal?: AbortSignal) =>
     withFallback(() => request<ReportPage>('GET', '/api/reports', { query, signal }), () => local.reports(query), 'reports'),
   reportsGeoJSON: (query: Query) =>
     withFallback(() => request<GeoJSON.FeatureCollection>('GET', '/api/reports/geojson', { query }), () => local.reportsGeoJSON(query), 'reports'),
-  report: (id: string) => withFallback(() => request<ReportDetail>('GET', `/api/reports/${id}`), () => local.report(id), 'report'),
-  verifyReport: (id: string, still_present: boolean, note?: string) =>
-    withFallback(
+  report: (id: string) =>
+    cachedRead(`report:${id}`, 20_000, () => withFallback(() => request<ReportDetail>('GET', `/api/reports/${id}`), () => local.report(id), 'report')),
+  verifyReport: async (id: string, still_present: boolean, note?: string) => {
+    const res = await withFallback(
       () => request<ReportDetail>('POST', `/api/reports/${id}/verify`, { body: { still_present, note } }),
       () => local.verifyReport(id, still_present),
       'verify',
-    ),
-  deleteReport: (id: string) => request<void>('DELETE', `/api/reports/${id}`),
+    )
+    clearApiCache()
+    return res
+  },
+  deleteReport: async (id: string) => {
+    await request<void>('DELETE', `/api/reports/${id}`)
+    clearApiCache()
+  },
 
   // places
   places: (query: Query, signal?: AbortSignal) =>
-    withFallback(() => request<PlaceSummary[]>('GET', '/api/places', { query, signal }), () => local.places(query), 'places'),
-  placeTypes: () => withFallback(() => request<{ type: string; count: number }[]>('GET', '/api/places/types'), local.placeTypes, 'places'),
-  place: (id: string) => withFallback(() => request<PlaceDetail>('GET', `/api/places/${id}`), () => local.place(id), 'place'),
+    signal
+      ? withFallback(() => request<PlaceSummary[]>('GET', '/api/places', { query, signal }), () => local.places(query), 'places')
+      : cachedRead(`places:${qs(query)}`, 30_000, () => withFallback(() => request<PlaceSummary[]>('GET', '/api/places', { query }), () => local.places(query), 'places')),
+  placeTypes: () => cachedRead('placeTypes', 300_000, () => withFallback(() => request<{ type: string; count: number }[]>('GET', '/api/places/types'), local.placeTypes, 'places')),
+  place: (id: string) => cachedRead(`place:${id}`, 20_000, () => withFallback(() => request<PlaceDetail>('GET', `/api/places/${id}`), () => local.place(id), 'place')),
 
   // routing
   route: (origin: [number, number], destination: [number, number], profile: Profile, avoid_unknown: boolean, prefer_reliable = false) =>
@@ -334,6 +379,8 @@ export const api = {
   updateIssue: (id: string, body: Record<string, unknown>) => request<IssueDetail>('PATCH', `/api/issues/${id}`, { body }),
   assignees: () => request<{ id: string; display_name: string; role: string }[]>('GET', '/api/issues/assignees'),
   issueStats: () => request<{ by_status: Record<string, number>; open_by_priority: Record<string, number> }>('GET', '/api/issues/stats'),
+  staleDrafts: (days = 7) => request<StaleFollowUpDraft[]>('GET', '/api/issues/stale-drafts', { query: { days } }),
+  sendIssueNudge: (id: string, message: string) => request<IssueNudgeOut>('POST', `/api/issues/${id}/nudge`, { body: { message } }),
   exportIssues: async (format: 'csv' | 'json') => {
     const token = useAuth.getState().accessToken
     const res = await fetch(`${BASE}/api/issues/export${qs({ format })}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
@@ -342,7 +389,7 @@ export const api = {
   },
 
   // analytics
-  overview: () => withFallback(() => request<Overview>('GET', '/api/analytics/overview'), local.overview, 'analytics'),
+  overview: () => cachedRead('overview', 20_000, () => withFallback(() => request<Overview>('GET', '/api/analytics/overview'), local.overview, 'analytics')),
   trends: (weeks = 12) =>
     withFallback(
       () => request<{ weeks: string[]; reported: number[]; resolved: number[]; by_category: Record<string, number[]> }>('GET', '/api/analytics/trends', { query: { weeks } }),
@@ -398,7 +445,8 @@ export const api = {
     request<NearbySettings>('PUT', '/api/alerts/nearby/location', { body: { lat, lng } }),
   forgetNearbyLocation: () => request<void>('DELETE', '/api/alerts/nearby/location'),
   // Describe a route in plain words (AI). Signed in. The router plans the route; the model only reads and explains it.
-  describeRoute: (text: string) => request<DescribeReply>('POST', '/api/routing/describe', { body: { text } }),
+  describeRoute: (text: string, opts?: { origin?: [number, number]; origin_label?: string }) =>
+    request<DescribeReply>('POST', '/api/routing/describe', { body: { text, ...opts } }),
 }
 /** Forward and reverse geocoding through the public Nominatim service (OSM).
  *  Usage policy: max 1 request/second, results cached, bounded to the service area. */

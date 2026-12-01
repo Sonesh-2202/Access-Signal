@@ -29,6 +29,8 @@ export default defineConfig({
         manualChunks: {
           maplibre: ['maplibre-gl'],
           react: ['react', 'react-dom', 'react-router-dom'],
+          motion: ['framer-motion'],
+          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
         },
       },
     },

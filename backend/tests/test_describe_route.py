@@ -243,3 +243,29 @@ def test_place_resolution_matches_names_and_refuses_ties(db):
     assert resolve_place(db, "   ") == (None, False)
     _place(db, "Grand Central Terminal", 40.7530, -73.9775)
     assert resolve_place(db, "Grand Central") == (None, True)
+
+
+def test_current_location_origin_plans_without_model_supplying_coords(client, db, user_headers, grid, ai):
+    _grid_places(db)
+    ai.route_intent_reply = {**INTENT, "start": "current_location", "end": "Grid East Corner"}
+    r = client.post(
+        "/api/routing/describe",
+        headers=user_headers,
+        json={"text": "Take me to Grid East Corner step-free", "origin": list(WEST), "origin_label": "My corner"},
+    )
+    assert r.status_code == 200
+    route = r.json()["route"]
+    assert route["status"] == "planned"
+    assert route["start"]["name"] == "My corner"
+    assert route["end"]["name"] == "Grid East Corner"
+    # Model still never saw coordinates.
+    assert str(GRID_LAT) not in str(ai.chat_calls()[0]["body"])
+
+
+def test_current_location_without_origin_asks_for_location(client, db, user_headers, grid, ai):
+    _grid_places(db)
+    ai.route_intent_reply = {**INTENT, "start": "current_location", "end": "Grid East Corner"}
+    r = client.post("/api/routing/describe", headers=user_headers, json={"text": "Take me to Grid East Corner"})
+    assert r.status_code == 200
+    assert r.json()["route"]["status"] == "place_not_found"
+    assert "Use my location" in r.json()["answer"]

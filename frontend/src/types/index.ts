@@ -323,6 +323,21 @@ export interface IssueDetail extends Issue {
   allowed_transitions: IssueStatus[]
 }
 
+export interface StaleFollowUpDraft {
+  issue: Issue
+  age_days: number
+  reason: string
+  recommended_action: string
+  draft_message: string
+  source: 'rules'
+}
+
+export interface IssueNudgeOut {
+  issue_id: string
+  recorded_at: string
+  notified_assignee: boolean
+}
+
 export interface Hotspot {
   id: string
   lat: number

@@ -40,8 +40,21 @@ export function HeroVisual() {
   const [mode, setMode] = useState<HeroRouteMode>('standard')
   const [inView, setInView] = useState(true)
   const [webgl] = useState(() => hasWebGL())
+  const [sceneReady, setSceneReady] = useState(false)
   const touched = useRef(false)
   const box = useRef<HTMLDivElement>(null)
+
+  // Defer the Three.js bundle until after initial paint / browser idle so landing text and data load fast.
+  useEffect(() => {
+    if (!webgl) return
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(() => setSceneReady(true), { timeout: 250 })
+      return () => w.cancelIdleCallback?.(id)
+    }
+    const t = window.setTimeout(() => setSceneReady(true), 120)
+    return () => window.clearTimeout(t)
+  }, [webgl])
 
   // Pause rendering when scrolled away; there is no reason to spend GPU on it.
   useEffect(() => {
@@ -125,9 +138,13 @@ export function HeroVisual() {
 
       <div ref={box} className="relative -mx-2 mt-1 h-[380px] sm:mx-0 sm:h-[480px] lg:h-[520px]">
         {webgl ? (
-          <Suspense fallback={<SceneSkeleton />}>
-            <HeroCityScene mode={mode} running={inView} />
-          </Suspense>
+          sceneReady ? (
+            <Suspense fallback={<SceneSkeleton />}>
+              <HeroCityScene mode={mode} running={inView} />
+            </Suspense>
+          ) : (
+            <SceneSkeleton />
+          )
         ) : (
           <NoWebGL />
         )}

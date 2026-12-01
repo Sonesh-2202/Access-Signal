@@ -1,19 +1,33 @@
 import logging
+import os
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import func, select
 
 from app import __version__
 from app.api.routes import alerts, analytics, auth, evidence, issues, meta, places, reports, rides, routing
 from app.core.config import get_settings
-from app.core.database import init_db
+from app.core.database import SessionLocal, init_db
+from app.models import PathEdge
 from app.services.ai.classifier import log_startup_status
+from app.services.routing.engine import load_graph
 from app.services.storage import get_storage
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+
+def _warm_graph_bg() -> None:
+    try:
+        with SessionLocal() as db:
+            if (db.scalar(select(func.count()).select_from(PathEdge)) or 0) > 0:
+                load_graph(db)
+    except Exception:
+        logging.getLogger(__name__).debug("Background graph warm skipped", exc_info=True)
 
 
 @asynccontextmanager
@@ -22,6 +36,8 @@ async def lifespan(_: FastAPI):
         init_db()
     get_storage()
     log_startup_status()
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        threading.Thread(target=_warm_graph_bg, daemon=True).start()
     yield
 
 

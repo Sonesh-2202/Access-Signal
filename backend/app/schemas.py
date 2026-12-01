@@ -309,6 +309,26 @@ class IssuePage(BaseModel):
     total: int
 
 
+class StaleFollowUpDraft(BaseModel):
+    """A read-only follow-up suggestion for a stuck issue. Never sent until staff approve it."""
+    issue: IssueOut
+    age_days: int
+    reason: str
+    recommended_action: str
+    draft_message: str
+    source: Literal["rules"] = "rules"
+
+
+class IssueNudgeIn(BaseModel):
+    message: str = Field(min_length=5, max_length=1000)
+
+
+class IssueNudgeOut(BaseModel):
+    issue_id: str
+    recorded_at: datetime
+    notified_assignee: bool
+
+
 # ---------------------------------------------------------------- analytics
 
 class HotspotOut(ORM):
@@ -362,6 +382,15 @@ class RoutePlanResult(BaseModel):
 # ---------------------------------------------------------------- describe a route in plain words
 class DescribeIn(BaseModel):
     text: str = Field(min_length=3, max_length=1000)  # e.g. "step-free from Union Square to Grand Central"
+    origin: tuple[float, float] | None = None  # optional user GPS (lat, lng) when user says "from here"
+    origin_label: str | None = Field(default=None, max_length=120)
+
+    @field_validator("origin")
+    @classmethod
+    def origin_in_range(cls, v: tuple[float, float] | None) -> tuple[float, float] | None:
+        if v is not None and not (-90 <= v[0] <= 90 and -180 <= v[1] <= 180):
+            raise ValueError("Origin coordinates are out of range")
+        return v
 
 
 class DescribeOut(BaseModel):

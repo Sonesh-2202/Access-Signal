@@ -8,6 +8,7 @@ import { RiskBreakdown } from '@/components/routing/RiskBreakdown'
 import { Skeleton } from '@/components/common/Skeleton'
 import { SaveRoute } from '@/components/alerts/SaveRoute'
 import { DescribeRoute } from '@/components/routing/DescribeRoute'
+import { VoiceNavigator } from '@/components/routing/VoiceNavigator'
 import { RideHandoffCard } from '@/components/rides/RideHandoffCard'
 import { Container, ErrorNote, PageHeader } from '@/components/layout/Layout'
 import { COLORS } from '@/components/map/config'
@@ -81,6 +82,13 @@ function markerEl(letter: string) {
   return el
 }
 
+function userMarkerEl() {
+  const el = document.createElement('div')
+  el.style.cssText = `width:16px;height:16px;border-radius:9999px;background:${COLORS.signal};border:3px solid ${COLORS.paper};box-shadow:0 0 0 2px ${COLORS.ink}`
+  el.setAttribute('aria-hidden', 'true')
+  return el
+}
+
 export default function RoutePlanner() {
   useDocumentTitle('Plan a route')
   const [params, setParams] = useSearchParams()
@@ -94,11 +102,14 @@ export default function RoutePlanner() {
   /** The inputs that produced `result`, which can differ from the form if the user edited it since. */
   const [ran, setRan] = useState<{ f: Pt; t: Pt; p: Profile; au: boolean } | null>(null)
   const [selected, setSelected] = useState(0)
+  const [activeStep, setActiveStep] = useState(0)
+  const [navPos, setNavPos] = useState<[number, number] | null>(null)
+  const [autoStartKey, setAutoStartKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const mapRef = useRef<MLMap | null>(null)
   const [mapReady, setMapReady] = useState(false)
-  const markers = useRef<{ from?: Marker; to?: Marker }>({})
+  const markers = useRef<{ from?: Marker; to?: Marker; nav?: Marker }>({})
   const barrierMarkers = useRef<Marker[]>([])
   const [is3D, setIs3D] = useState(false)
   const pickRef = useRef(pick)
@@ -129,7 +140,7 @@ export default function RoutePlanner() {
   }
 
   /** Show a route planned from plain words: fill the form from it and run it, so the map shows the same route. */
-  function showPlan(plan: RoutePlanResult) {
+  function showPlan(plan: RoutePlanResult, startGuidance = false) {
     if (plan.status !== 'planned' || !plan.start || !plan.end) return
     const f = { lat: plan.start.lat, lng: plan.start.lng, label: plan.start.name }
     const t = { lat: plan.end.lat, lng: plan.end.lng, label: plan.end.name }
@@ -139,7 +150,10 @@ export default function RoutePlanner() {
     setTo(t)
     setProfile(p)
     setAvoidUnknown(au)
-    run(f, t, p, au)
+    setActiveStep(0)
+    void run(f, t, p, au).then(() => {
+      if (startGuidance) setAutoStartKey((k) => k + 1)
+    })
   }
 
   // Auto-run when arriving with both ends in the URL.
@@ -236,6 +250,14 @@ export default function RoutePlanner() {
         'line-gradient': ['step', ['line-progress'], COLORS.ok, 1, COLORS.ok],
       },
     })
+    map.addSource('active-segment', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addLayer({
+      id: 'active-segment-line',
+      type: 'line',
+      source: 'active-segment',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.ink, 'line-width': 8, 'line-opacity': 0.85 },
+    })
     // Open reports nearby, quieter than the barriers on the route itself.
     api.reportsGeoJSON({}).then((fc) => setData(map, 'reports', fc)).catch(() => undefined)
     syncReportMarkers(map, () => undefined)
@@ -260,6 +282,30 @@ export default function RoutePlanner() {
   }, [pick])
 
   const route = result?.routes[selected]
+
+  // Highlight active turn segment & live navigator marker on the map.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!mapReady || !map) return
+    if (map.getSource('active-segment')) {
+      const seg = route?.segments[activeStep]
+      const features = seg && seg.coords.length >= 2
+        ? [{ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: seg.coords }, properties: {} }]
+        : []
+      setData(map, 'active-segment', { type: 'FeatureCollection', features })
+    }
+    if (navPos) {
+      if (!markers.current.nav) {
+        markers.current.nav = new maplibregl.Marker({ element: userMarkerEl() }).setLngLat([navPos[1], navPos[0]]).addTo(map)
+      } else {
+        markers.current.nav.setLngLat([navPos[1], navPos[0]])
+      }
+      if (!prefersReducedMotion()) map.easeTo({ center: [navPos[1], navPos[0]], duration: 450 })
+    } else {
+      markers.current.nav?.remove()
+      markers.current.nav = undefined
+    }
+  }, [mapReady, route, activeStep, navPos])
 
   return (
     <Container>
@@ -315,7 +361,7 @@ export default function RoutePlanner() {
             </div>
           </form>
 
-          <DescribeRoute onShow={showPlan} />
+          <DescribeRoute onShow={(p) => showPlan(p, false)} onStartGuidance={(p) => showPlan(p, true)} />
           <div className="border-t border-hair pt-2">
             <p className="meta">Or try a trip with a known barrier</p>
             <ul className="mt-1 flex flex-wrap gap-1">
@@ -365,7 +411,20 @@ export default function RoutePlanner() {
           <section className="lg:col-span-5" aria-labelledby="dir-h">
             <h2 id="dir-h" className="text-2xl">Directions</h2>
             <p className="text-sm text-muted">{route.label} · {distance(route.distance_m)} · {minutes(route.duration_min)}</p>
-            <Directions route={route} />
+            <VoiceNavigator
+              route={route}
+              profile={result?.profile ?? profile}
+              activeStep={activeStep}
+              onStepChange={setActiveStep}
+              onUserMove={setNavPos}
+              autoStartKey={autoStartKey}
+              onReroute={(pos) => {
+                const f = { lat: pos[0], lng: pos[1], label: 'Current location' }
+                setFrom(f)
+                if (to) void run(f, to, profile, avoidUnknown)
+              }}
+            />
+            <Directions route={route} activeStep={activeStep} onSelectStep={setActiveStep} />
           </section>
         )}
       </div>
@@ -462,14 +521,35 @@ function RouteResults({ result, selected, setSelected }: { result: RouteResponse
   )
 }
 
-function Directions({ route }: { route: RouteOption }) {
+function Directions({
+  route,
+  activeStep,
+  onSelectStep,
+}: {
+  route: RouteOption
+  activeStep: number
+  onSelectStep: (i: number) => void
+}) {
   return (
     <ol className="mt-2 flex flex-col">
       {route.segments.map((s, i) => (
-        <li key={i} className="grid grid-cols-[32px_1fr] border-t border-hair py-1">
+        <li
+          key={i}
+          aria-current={i === activeStep ? 'step' : undefined}
+          className={cx(
+            'grid grid-cols-[32px_1fr] border-t border-hair py-1 transition-colors',
+            i === activeStep && 'bg-tint/50 px-1',
+          )}
+        >
           <span className="tabular pt-[2px] font-mono text-xs text-muted">{String(i + 1).padStart(2, '0')}</span>
           <div>
-            <p className={cx(s.barriers.length > 0 && 'font-medium')}>{s.instruction}</p>
+            <button
+              type="button"
+              onClick={() => onSelectStep(i)}
+              className={cx('min-h-touch text-left hover:underline', s.barriers.length > 0 && 'font-medium')}
+            >
+              {s.instruction}
+            </button>
             <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted">
               {s.surface && <span>Surface: {s.surface.replace(/_/g, ' ')}</span>}
               {s.kerb && <span>Kerb: {s.kerb}</span>}

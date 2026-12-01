@@ -50,7 +50,7 @@ ROUTE_FEATURES = ["reported_barriers", "construction", "unknown_data", "stairs",
 
 ROUTE_INTENT_PROMPT = """ROUTE_INTENT. You turn a walking-route request into JSON for AccessSignal, an accessibility app for New York City.
 Reply with JSON only, using the fields in the schema.
-start and end: the place names the user wrote, copied as written. Never invent a place, address, coordinate or path.
+start and end: the place names the user wrote, copied as written. If the user says "from here", "from my location", or omits the start while asking to go to a destination (e.g. "take me to Grand Central"), set start to "current_location". Never invent a place, address, coordinate or path.
 profile: "wheelchair" when the user mentions a wheelchair, step-free, no stairs or no steps. "reduced_effort" for flat paths when they are tired or avoiding effort. "low_vision" for crossings with audible signals, tactile paving or good lighting. "standard" only when they ask for the shortest walk. Default to "wheelchair".
 avoid_features: only values from the list. Use "reported_barriers" or "construction" for barriers and roadworks, "unknown_data" for missing surface or kerb data, "stairs", "steep_slopes", "rough_surfaces". Empty list when nothing is asked.
 max_detour_pct: a whole number from 0 to 100 when the user limits how much longer the walk may be, such as "at most 10% longer" gives 10. Otherwise null.
