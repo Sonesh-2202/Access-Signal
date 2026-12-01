@@ -178,12 +178,13 @@ flowchart LR
 .\scripts\setup_dev.ps1      # virtualenv, dependencies, OSM graph if missing, demo data, npm install
 ```
 
-Then start both servers in separate terminals:
+Then start both the FastAPI backend and Vite frontend in one command from the repository root (or inside `frontend/`):
 
 ```powershell
-cd backend;  .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
-cd frontend; npm run dev
+npm run dev
 ```
+
+Or run them in separate terminals (`uvicorn app.main:app --port 8000` in `backend/` and `npm run dev:vite` in `frontend/`).
 
 Open **http://localhost:5173**. On macOS or Linux, run `scripts/setup_dev.sh`.
 
