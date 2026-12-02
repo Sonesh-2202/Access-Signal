@@ -1,4 +1,4 @@
-﻿"""Load the routing graph, OSM places and the Manhattan demo narrative.
+"""Load the routing graph, OSM places and the Manhattan demo narrative.
 
     python -m scripts.seed_demo            # seed if the database is empty, otherwise do nothing
     python -m scripts.seed_demo --reset    # drop everything and reseed (demo reset)
