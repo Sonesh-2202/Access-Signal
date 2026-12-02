@@ -254,7 +254,25 @@ export function place(id: string): PlaceDetail {
 
 /* ------------------------------------------------------------------ routing */
 
+function haversineM(a: [number, number], b: [number, number]): number {
+  const toRad = (d: number) => (d * Math.PI) / 180
+  const dLat = toRad(b[0] - a[0])
+  const dLng = toRad(b[1] - a[1])
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h))
+}
+
 export function route(origin: [number, number], destination: [number, number], profile: Profile, avoidUnknown: boolean): RouteResponse {
+  const straightM = haversineM(origin, destination)
+  if (straightM < 5) {
+    throw Object.assign(new Error('Start and destination are the same location.'), { status: 422 })
+  }
+  if (straightM > 100_000) {
+    throw Object.assign(
+      new Error('No walkable route is possible between these locations (too far or overseas for pedestrian/wheelchair travel).'),
+      { status: 422 },
+    )
+  }
   const res = buildRoutePair({ lat: origin[0], lng: origin[1] }, { lat: destination[0], lng: destination[1] }, profile, ROUTE_BARRIERS)
   if (avoidUnknown) res.routes.sort((a, b) => a.unknown_share - b.unknown_share || a.barriers_on_route - b.barriers_on_route)
   return res

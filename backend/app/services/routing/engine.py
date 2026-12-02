@@ -230,6 +230,14 @@ class Router:
 
     def route(self, origin: tuple[float, float], destination: tuple[float, float], profile: str,
               avoid_unknown: bool = False, alternatives: int = 2, prefer_reliable: bool = False) -> dict:
+        straight_m = haversine_m(*origin, *destination)
+        if straight_m < 5:
+            raise RoutingError("Start and destination are the same location.")
+        if straight_m > 100_000:
+            raise RoutingError(
+                "This trip is too far for a pedestrian or wheelchair route (over 100 km). "
+                "Please use accessible transit, paratransit, or a ride service."
+            )
         try:
             s, ds = self.g.nearest_node(*origin)
             t, dt = self.g.nearest_node(*destination)
@@ -313,16 +321,59 @@ class Router:
 
         osrm_routes = data.get("routes") or []
         if data.get("code") != "Ok" or not osrm_routes:
-            raise RoutingError("No walkable path found near that point")
+            raise RoutingError(
+                "No walkable route is possible between these locations (they may be separated by water, overseas, or unmapped)."
+            )
+
+        straight_m = haversine_m(lat1, lng1, lat2, lng2)
+        waypoints = data.get("waypoints") or []
+        for wp in waypoints:
+            if float(wp.get("distance", 0.0)) > 2000:
+                if straight_m > 50_000:
+                    raise RoutingError(
+                        "No walkable route is possible between these locations "
+                        "(not possible overseas or across unconnected landmasses)."
+                    )
+                raise RoutingError(
+                    "No walkable path found near one of the selected points "
+                    "(it may be in water or outside mapped pedestrian roads)."
+                )
 
         routes = []
+        warnings = ["Using OpenStreetMap pedestrian routing outside the detailed Manhattan graph."]
+        has_short_ferry = False
+        has_large_detour = False
+
         for i, r in enumerate(osrm_routes[: max(1, alternatives + 1)]):
             dist_m = round(float(r.get("distance", 0.0)), 1)
             dur_min = round(float(r.get("duration", 0.0)) / 60.0, 1)
             geom = r.get("geometry") or {"type": "LineString", "coordinates": [[lng1, lat1], [lng2, lat2]]}
+            coords = geom.get("coordinates") or []
+            if coords:
+                start_snap = haversine_m(lat1, lng1, coords[0][1], coords[0][0])
+                end_snap = haversine_m(lat2, lng2, coords[-1][1], coords[-1][0])
+                if start_snap > 2000 or end_snap > 2000:
+                    if i == 0:
+                        raise RoutingError(
+                            "No walkable route is possible between these locations "
+                            "(not possible overseas or across unconnected landmasses)."
+                        )
+                    continue
+
+            if dist_m > 120_000:
+                if i == 0:
+                    raise RoutingError(
+                        "Walking route exceeds 120 km and is not practical for pedestrian or wheelchair travel."
+                    )
+                continue
+
+            ferry_m = 0.0
             segments = []
             for leg in r.get("legs") or []:
                 for step in leg.get("steps") or []:
+                    step_dist = float(step.get("distance", 0.0))
+                    if step.get("mode") == "ferry":
+                        ferry_m += step_dist
                     s_geom = (step.get("geometry") or {}).get("coordinates") or []
                     maneuver = step.get("maneuver") or {}
                     m_type = maneuver.get("type", "continue").replace("_", " ").capitalize()
@@ -331,7 +382,7 @@ class Router:
                     instr = f"{m_type} {m_mod} onto {name}".strip() if m_mod else f"{m_type} onto {name}"
                     segments.append({
                         "name": name,
-                        "length_m": round(float(step.get("distance", 0.0)), 1),
+                        "length_m": round(step_dist, 1),
                         "instruction": instr,
                         "surface": None,
                         "incline": None,
@@ -341,8 +392,20 @@ class Router:
                         "barriers": [],
                         "coords": s_geom,
                     })
+
+            if ferry_m > 5000:
+                if i == 0:
+                    raise RoutingError(
+                        "This route requires a sea or long ferry crossing and is not possible as a walkable accessible path."
+                    )
+                continue
+            if ferry_m > 0:
+                has_short_ferry = True
+            if straight_m > 1000 and dist_m > straight_m * 6:
+                has_large_detour = True
+
             routes.append({
-                "label": "Recommended" if i == 0 else f"Alternative {i}",
+                "label": "Recommended" if not routes else f"Alternative {len(routes)}",
                 "distance_m": dist_m,
                 "duration_min": dur_min,
                 "cost": dist_m,
@@ -354,10 +417,18 @@ class Router:
                 "geometry": geom,
                 "segments": segments,
             })
+
+        if not routes:
+            raise RoutingError("No walkable route is possible between these locations.")
+        if has_short_ferry:
+            warnings.append("Route includes a ferry crossing; verify step-free boarding before traveling.")
+        if has_large_detour:
+            warnings.append("This route requires a large detour around a waterway or barrier.")
+
         return {
             "profile": profile,
             "routes": routes,
-            "warnings": ["Using OpenStreetMap pedestrian routing outside the detailed Manhattan graph."],
+            "warnings": warnings,
         }
 
     # -------------------------------------------------------------- helpers
