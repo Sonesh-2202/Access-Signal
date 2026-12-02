@@ -36,7 +36,6 @@ export function MapView({ label, center = MANHATTAN, zoom = 13, onReady, classNa
         style: mapStyle(),
         center,
         zoom,
-        maxBounds: MAX_BOUNDS,
         attributionControl: { compact: true },
         interactive,
         fadeDuration: prefersReducedMotion() ? 0 : 200,
