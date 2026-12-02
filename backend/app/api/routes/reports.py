@@ -136,7 +136,7 @@ def create_report(body: ReportCreate, user: User = Depends(current_user), db: Se
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown category or subcategory")
     if not in_service_area(body.lat, body.lng):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            "AccessSignal currently covers New York City only")
+                            "Coordinates are outside valid latitude/longitude bounds")
     evidence = _owned_unattached_evidence(db, body.evidence_ids, user)
     if not body.description.strip() and not evidence:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Describe the barrier or attach evidence")

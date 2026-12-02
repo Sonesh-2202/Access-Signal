@@ -7,8 +7,8 @@ import type { StyleSpecification } from 'maplibre-gl'
  */
 export const MANHATTAN: [number, number] = [-73.9855, 40.7420]
 export const MAX_BOUNDS: [[number, number], [number, number]] = [
-  [-74.28, 40.46],
-  [-73.68, 40.93],
+  [-180, -85],
+  [180, 85],
 ]
 
 const RASTER: StyleSpecification = {

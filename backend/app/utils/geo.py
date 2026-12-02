@@ -2,8 +2,8 @@ import math
 
 EARTH_RADIUS_M = 6_371_000.0
 
-# Bounding box of the service area (New York City, all five boroughs). Reports outside are rejected.
-SERVICE_AREA = {"min_lat": 40.4774, "max_lat": 40.9176, "min_lng": -74.2591, "max_lng": -73.7002}
+# Global service area (valid WGS84 coordinates).
+SERVICE_AREA = {"min_lat": -90.0, "max_lat": 90.0, "min_lng": -180.0, "max_lng": 180.0}
 
 
 def haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:

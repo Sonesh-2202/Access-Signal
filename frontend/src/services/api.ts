@@ -478,7 +478,7 @@ export async function geocode(query: string, signal?: AbortSignal): Promise<Geoc
   lastGeocode = Date.now()
   const url =
     'https://nominatim.openstreetmap.org/search' +
-    qs({ q: `${q}, New York City, New York`, format: 'jsonv2', limit: 6, viewbox: '-74.2591,40.9176,-73.7002,40.4774', bounded: 1 })
+    qs({ q, format: 'jsonv2', limit: 6 })
   const res = await fetch(url, { signal, headers: { Accept: 'application/json' } })
   if (!res.ok) return []
   const rows = (await res.json()) as { display_name: string; lat: string; lon: string }[]
