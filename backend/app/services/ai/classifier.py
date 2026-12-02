@@ -182,6 +182,13 @@ def log_startup_status() -> None:
         return
     for t in chain.tiers()[:-1]:
         log.info("AI tier %s: %s (model %s)", t["label"], "key configured" if t["available"] else "no key", t["model"])
+        if t["provider"] == "nebius":
+            priced = nebius_models.lookup(t["model"])
+            if priced:
+                log.info("AI tier Nebius model %s is priced at %s", priced.id, priced.price_label)
+            else:
+                log.warning("AI tier Nebius model %s is not in app/services/ai/nebius_models.py, so its price "
+                            "is unknown and it has not been checked for classification output", t["model"])
     if not chain.status()["available"]:
         log.warning("AI: no cloud API key is configured (NEBIUS_API_KEY). "
                     "Reports will be labelled as keyword rules and route description and translation will be unavailable.")
