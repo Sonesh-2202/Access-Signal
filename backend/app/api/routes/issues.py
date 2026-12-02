@@ -8,13 +8,24 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.dependencies import manager_only
+from app.api.dependencies import manager_only, text_ai_limit
 from app.api.serializers import history_out, issue_out, report_detail
 from app.core.database import get_db
 from app.domain.taxonomy import ISSUE_PRIORITIES, subcategory_info
 from app.models import Evidence, Issue, IssueHistory, Report, User
-from app.schemas import IssueDetail, IssueNudgeIn, IssueNudgeOut, IssuePage, IssueUpdate, StaleFollowUpDraft
+from app.schemas import (
+    IssueDetail,
+    IssueNudgeIn,
+    IssueNudgeOut,
+    IssuePage,
+    IssueUpdate,
+    PolishIn,
+    PolishOut,
+    StaleFollowUpDraft,
+)
 from app.services import issues as issue_service
+from app.services.ai.polish import polish_message
+from app.services.ai.tiers import AIUnavailableError
 from app.services.alerts.notify import notify
 from app.services.alerts.reverify import notify_reverification
 from app.services.stale_followup import DEFAULT_STALE_DAYS, find_stale_drafts
@@ -105,6 +116,20 @@ def stale_drafts(
         )
         for d in find_stale_drafts(db, stale_days=days)
     ]
+
+
+@router.post("/{issue_id}/nudge/polish", response_model=PolishOut)
+def polish_nudge(issue_id: str, body: PolishIn, _: User = Depends(manager_only),
+                 _limit: None = Depends(text_ai_limit), db: Session = Depends(get_db)) -> PolishOut:
+    """A clearer, more polite version of a staff follow-up note. Read-only: the staff member edits the text,
+    and only a call to the nudge endpoint records it."""
+    i = db.get(Issue, issue_id)
+    if i is None or i.deleted_at is not None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Issue not found")
+    try:
+        return polish_message(body.message)
+    except AIUnavailableError as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e)) from None
 
 
 @router.post("/{issue_id}/nudge", response_model=IssueNudgeOut)

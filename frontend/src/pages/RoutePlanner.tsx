@@ -7,6 +7,7 @@ import { Icon } from '@/components/common/Icon'
 import { RiskBreakdown } from '@/components/routing/RiskBreakdown'
 import { Skeleton } from '@/components/common/Skeleton'
 import { SaveRoute } from '@/components/alerts/SaveRoute'
+import { AssistantPanel } from '@/components/assistant/AssistantPanel'
 import { DescribeRoute } from '@/components/routing/DescribeRoute'
 import { VoiceNavigator } from '@/components/routing/VoiceNavigator'
 import { RideHandoffCard } from '@/components/rides/RideHandoffCard'
@@ -362,6 +363,7 @@ export default function RoutePlanner() {
           </form>
 
           <DescribeRoute onShow={(p) => showPlan(p, false)} onStartGuidance={(p) => showPlan(p, true)} />
+          <AssistantPanel />
           <div className="border-t border-hair pt-2">
             <p className="meta">Or try a trip with a known barrier</p>
             <ul className="mt-1 flex flex-wrap gap-1">

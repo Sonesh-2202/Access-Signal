@@ -30,7 +30,8 @@ def describe(body: DescribeIn, _: User = Depends(current_user), _limit: None = D
     """Plan a route from a plain-words request. A cloud model reads the request and explains the route.
     Read-only; signed in and rate limited. Without a cloud key the endpoint says so and nothing is planned."""
     try:
-        r = describe_route(db, body.text, origin=body.origin, origin_label=body.origin_label)
+        r = describe_route(db, body.text, origin=body.origin, origin_label=body.origin_label,
+                           start_place_id=body.start_place_id, end_place_id=body.end_place_id)
     except RouteIntentError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
     except AIUnavailableError as e:

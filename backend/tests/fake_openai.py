@@ -31,6 +31,7 @@ class FakeOpenAI(ThreadingHTTPServer):
         self.reject_schema = False
         self.status: int | None = None
         self.models = ["fake-model"]
+        self.queue: list[dict | str] = []  # replies used in order before `reply`, for multi-step flows
         self.calls: list[dict] = []
         self._thread = threading.Thread(target=self.serve_forever, daemon=True)
 
@@ -91,5 +92,7 @@ class _Handler(BaseHTTPRequestHandler):
         reply = s.reply
         if s.route_intent_reply is not None and "ROUTE_INTENT" in json.dumps(body.get("messages", [])[:1]):
             reply = s.route_intent_reply  # the route-intent call gets its own scripted answer
+        if s.queue:
+            reply = s.queue.pop(0)  # one scripted answer per request, in order, for multi-step tests
         content = reply if isinstance(reply, str) else json.dumps(reply)
         self._send(200, {"choices": [{"index": 0, "message": {"role": "assistant", "content": content}}]})

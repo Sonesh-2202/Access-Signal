@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/common/Button'
 import { api } from '@/services/api'
 import { useAuth } from '@/stores/auth'
-import type { AlertCorridor, AlertPreferences, AlertPushStatus, TripBrief } from '@/types'
+import { ErrorNote } from '@/components/layout/Layout'
+import type { AlertCorridor, AlertPreferences, AlertPushStatus, BriefingReply, TripBrief } from '@/types'
 import { announce } from '@/utils/announce'
 import { PROFILE_LABEL } from '@/utils/format'
 import { pushSupported, SW_PATH, urlBase64ToUint8Array } from '@/utils/push'
@@ -21,7 +22,21 @@ const BRIEF_STATUS: Record<TripBrief['status'], string> = {
 }
 
 /** Result of "Check this walk now". Read-only: nothing is saved or sent. */
-function TripBriefResult({ brief }: { brief: TripBrief }) {
+function TripBriefResult({ brief, corridorId }: { brief: TripBrief; corridorId: string }) {
+  const [explaining, setExplaining] = useState(false)
+  const [explanation, setExplanation] = useState<BriefingReply | null>(null)
+  const [explainError, setExplainError] = useState<Error | null>(null)
+  async function explain() {
+    setExplaining(true)
+    setExplainError(null)
+    try {
+      setExplanation(await api.corridorBriefing(corridorId))
+    } catch (e) {
+      setExplainError(e as Error)
+    } finally {
+      setExplaining(false)
+    }
+  }
   const walk =
     brief.distance_m !== null && brief.duration_min !== null
       ? `Walk: ${Math.round(brief.distance_m)} m, about ${Math.round(brief.duration_min)} min.`
@@ -56,6 +71,13 @@ function TripBriefResult({ brief }: { brief: TripBrief }) {
         </ul>
       )}
       <p className="mt-0.5 text-xs text-muted">Checked {new Date(brief.checked_at).toLocaleTimeString()}. Live data, not a guarantee.</p>
+      <div className="mt-1">
+        <Button type="button" variant="ghost" size="sm" busy={explaining} onClick={explain}>
+          Explain this walk (AI)
+        </Button>
+      </div>
+      {explanation && <p className="mt-0.5">{explanation.text}</p>}
+      {explainError && <ErrorNote error={explainError} />}
     </div>
   )
 }
@@ -245,7 +267,7 @@ export function AlertSettings() {
                 Remove {c.name}
               </Button>
             </div>
-            {briefs[c.id] && <TripBriefResult brief={briefs[c.id]} />}
+            {briefs[c.id] && <TripBriefResult brief={briefs[c.id]} corridorId={c.id} />}
           </li>
         ))}
       </ul>

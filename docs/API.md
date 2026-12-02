@@ -41,17 +41,20 @@ Authenticated endpoints take `Authorization: Bearer <access_token>`. Errors retu
 | GET | `/api/issues/assignees`, `/api/issues/stats` | staff | Helpers |
 | GET | `/api/analytics/overview\|trends\|categories\|resolution\|heat\|coverage\|hotspots` | – | Public analytics |
 | POST | `/api/analytics/hotspots/recalculate` | staff | Re-cluster |
-| POST | `/api/routing/describe` | user, rate limited | Plan a route from one sentence `{text}`. A cloud model reads it into place names and limits, the router plans it, and a model explains it. Returns `{answer, source, model, route}`; `source` is null when no model wrote the explanation. Writes nothing. Without a cloud key: 503 |
+| POST | `/api/routing/describe` | user, rate limited | Plan a route from one sentence `{text}`, with optional `start_place_id` or `end_place_id` to pick one of the candidates. A cloud model reads it into place names and limits, the router plans it, and a model explains it. Returns `{answer, source, model, route}`; `source` is null when no model wrote the explanation. If a name matches more than one place, `route.status` is `needs_choice` and `route.choices` lists them. Writes nothing. Without a cloud key: 503 |
+| POST | `/api/assistant/ask` | user, rate limited | Planning assistant `{question}`. A cloud model chooses up to four read-only tools (`list_corridors`, `find_places`, `plan_route`, `corridor_brief`) and writes the answer. Returns `{answer, steps, source, model}`; `steps` lists each check it ran. Writes nothing. Without a cloud key: 503 |
 | GET | `/api/rides` | – | Curated accessible ride services: name, kind, phone, `tel` for tel: links, https link, source page. Public; no AI |
 | POST | `/api/rides/draft` | – | A fixed dispatcher message `{pickup, dropoff, barrier, passengers}` for review. Returns `{text, source: template, preview: true, label}`. No AI; writes nothing |
 | GET | `/api/places/{id}/preflight` | – | Good / Caution / Blocked with tagged reasons, sources and screen-reader text. Rules only |
 | POST | `/api/reports/translate` | user, rate limited | Translation draft `{text, target}` returns `{original, translation, target, source, model, label}`. Writes nothing |
+| POST | `/api/reports/assist` | user, rate limited | Report intake assistant `{messages: [{role, content}]}`, up to 12 turns. Asks one question at a time, then offers a draft description the reporter may accept. Returns `{reply, draft, source, model}`. Writes nothing; nothing is filed. Without a cloud key: 503 |
 | GET | `/api/alerts/push` | – | `{enabled, public_key}`. Push is off unless VAPID keys are set |
 | POST | `/api/alerts/push-subscriptions` | user | Subscribe this browser `{endpoint (https), keys: {p256dh, auth}}` |
 | POST | `/api/alerts/push-subscriptions/unsubscribe` | user | Remove this browser's subscription `{endpoint}` |
 | GET / POST | `/api/alerts/corridors` | user | List saved routes, or save one (`name`, `origin`, `destination`, `profile`, alert kinds). Ten per account |
 | PATCH / DELETE | `/api/alerts/corridors/{id}` | user | Change alert kinds, or remove a saved route |
 | GET | `/api/alerts/corridors/{id}/brief` | user | Trip brief for a saved route: `status` (clear, caution, blocked), `headline`, `reasons`, route `distance_m` and `duration_min`, barriers on the route and avoided near the walk, out-of-service features near the walk, `checked_at`. Deterministic and read-only; no model is used |
+| POST | `/api/alerts/corridors/{id}/briefing` | user, rate limited | A two or three sentence summary of the trip brief, written by a cloud model from the brief's own numbers. Returns `{text, source, model}`. Writes nothing. Without a cloud key: 503 |
 | GET | `/api/alerts/inbox` | user | `{unread, items}`, newest 50. Each item has kind, title, body, corridor name and read state |
 | POST | `/api/alerts/inbox/{id}/read`, `/api/alerts/inbox/read-all` | user | Mark one or all items read |
 | POST | `/api/alerts/nearby/now` | – | Open barriers and out-of-service features within 100, 250 or 500 m of a point `{lat, lng, radius_m}`. Public. Nothing is stored or sent. No AI |
@@ -106,6 +109,7 @@ Issue transition rules: `reported → under_review|confirmed`, `under_review →
 Staff stale follow-up drafts (Task #57):
 - `GET /api/issues/stale-drafts?days=7` — staff-only read-only check returning unresolved issues untouched for `days`+ days with deterministic `draft_message` suggestions (`source: "rules"`).
 - `POST /api/issues/{issue_id}/nudge` — staff-only approval endpoint recording `{ "message": "..." }` into `issue_history` and sending a privacy-safe inbox alert when assigned to another staff member.
+- `POST /api/issues/{issue_id}/nudge/polish` â€” staff-only. A clearer, more polite version of a staff follow-up note `{ "message" }`. Returns `{text, source, model}`. Nothing is sent or recorded, and the staff member still approves the nudge separately. Without a cloud key: 503.
 
 Voice / plain-language route planning:
 - `POST /api/routing/describe` — accepts `{ "text": "...", "origin": [lat, lng], "origin_label": "..." }` (optional `origin` when the user asks to start from their current GPS location). Returns schema-checked `RoutePlanResult` from the A* router plus the cloud AI's `[T1]`-cited explanation.

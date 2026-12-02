@@ -114,16 +114,54 @@ export interface RoutePlace {
 }
 
 export interface RoutePlanResult {
-  status: 'planned' | 'place_not_found' | 'no_route'
+  status: 'planned' | 'place_not_found' | 'no_route' | 'needs_choice'
   intent: RouteIntent
   start: RoutePlace | null
   end: RoutePlace | null
   route: RouteOption | null
+  /** When status is needs_choice: which end the name matched more than one place for. */
+  choice_side: 'start' | 'end' | null
+  /** When status is needs_choice: the places the name could mean. Pick one and ask again. */
+  choices: RoutePlace[]
   /** Outcome of each limit the user set, plus routing warnings. */
   notes: string[]
   /** Avoid features this profile does not enforce. */
   unsupported: string[]
   message: string
+}
+
+/* ------------------------------------------------------------------ AI assistants (read-only) */
+export type AssistantSource = CloudProvider | null
+export interface ReportAssistTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
+export interface ReportAssistReply {
+  reply: string
+  /** A draft description for the reporter to accept or edit. Nothing is filed. */
+  draft: string | null
+  source: AssistantSource
+  model: string | null
+}
+export interface BriefingReply {
+  text: string
+  source: AssistantSource
+  model: string | null
+}
+export interface PolishReply {
+  text: string
+  source: AssistantSource
+  model: string | null
+}
+export interface AssistantStep {
+  tool: string
+  summary: string
+}
+export interface AssistantReply {
+  answer: string
+  steps: AssistantStep[]
+  source: AssistantSource
+  model: string | null
 }
 
 export interface Evidence {

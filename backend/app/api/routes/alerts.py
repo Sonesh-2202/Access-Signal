@@ -12,13 +12,14 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.models import Notification, PushSubscription, SavedCorridor, User
 from app.models.entities import utcnow
-from app.api.dependencies import current_user
+from app.api.dependencies import current_user, text_ai_limit
 from app.schemas import (
     CorridorIn,
     CorridorOut,
     CorridorPatch,
     InboxItem,
     TripBarrierOut,
+    BriefingOut,
     TripBriefOut,
     TripOutageOut,
     InboxOut,
@@ -32,6 +33,8 @@ from app.schemas import (
     PushSubscribeIn,
     PushUnsubscribeIn,
 )
+from app.services.ai.briefing import explain_brief
+from app.services.ai.tiers import AIUnavailableError
 from app.services.alerts.brief import build_trip_brief
 from app.services.alerts.check import barrier_label, find_nearby, fresh_location, outage_label
 from app.services.alerts.matching import NEARBY_LOCATION_TTL
@@ -105,6 +108,18 @@ def corridor_brief(corridor_id: str, user: User = Depends(current_user), db: Ses
         outages_near_walk=[TripOutageOut(label=x.label, place_name=x.place_name) for x in b.outages_near_walk],
         checked_at=now,
     )
+
+
+@router.post("/corridors/{corridor_id}/briefing", response_model=BriefingOut)
+def corridor_briefing(corridor_id: str, user: User = Depends(current_user), _limit: None = Depends(text_ai_limit),
+                      db: Session = Depends(get_db)) -> BriefingOut:
+    """A short summary of the trip brief, written by a cloud model from the brief's own numbers.
+    Read-only: the brief is recomputed, and nothing is saved or sent. Needs cloud AI."""
+    brief = corridor_brief(corridor_id, user, db)
+    try:
+        return explain_brief(brief)
+    except AIUnavailableError as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e)) from None
 
 
 # ------------------------------------------------------------------ corridors

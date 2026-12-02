@@ -21,6 +21,8 @@ const PLAN: RoutePlanResult = {
   intent: { profile: 'wheelchair', start: 'Union Square', end: 'Grand Central Terminal', avoid_features: [], max_detour_pct: 10, max_incline: null },
   start: { id: 'p1', name: 'Union Square', lat: 40.7349, lng: -73.9906 },
   end: { id: 'p2', name: 'Grand Central Terminal', lat: 40.7527, lng: -73.9772 },
+  choice_side: null,
+  choices: [],
   route: {
     label: 'Recommended',
     distance_m: 1240,

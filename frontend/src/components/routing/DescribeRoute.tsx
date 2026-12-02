@@ -34,6 +34,9 @@ export function DescribeRoute({
   const recRef = useRef<SpeechRecognitionLike | null>(null)
   const wantListenRef = useRef(false)
   const transcriptRef = useRef('')
+  /** Place ids the person picked from a candidate list. Sent with the next request, cleared by a new request. */
+  const pinnedRef = useRef<{ start_place_id?: string; end_place_id?: string }>({})
+  const lastQuestionRef = useRef('')
 
   const canMic = hasSpeechRecognition()
 
@@ -46,6 +49,7 @@ export function DescribeRoute({
   async function submitText(raw: string) {
     const q = raw.trim()
     if (q.length < 3) return
+    lastQuestionRef.current = q
     setBusy(true)
     setError(null)
     setReply(null)
@@ -61,7 +65,7 @@ export function DescribeRoute({
           return
         }
       }
-      const r = origin ? await api.describeRoute(q, { origin }) : await api.describeRoute(q)
+      const r = await api.describeRoute(q, { ...(origin ? { origin } : {}), ...pinnedRef.current })
       setReply(r)
       const spoken = r.route.status === 'planned' ? r.answer : r.route.message
       announce(r.route.status === 'planned' ? 'Route planned from your words' : r.route.message)
@@ -75,7 +79,14 @@ export function DescribeRoute({
 
   function describe(e: FormEvent) {
     e.preventDefault()
+    pinnedRef.current = {}
     void submitText(text)
+  }
+
+  /** The person picked one of the places a name could mean. Asks again with that place pinned. */
+  function chooseCandidate(side: 'start' | 'end', id: string) {
+    pinnedRef.current = { ...pinnedRef.current, [side === 'start' ? 'start_place_id' : 'end_place_id']: id }
+    void submitText(lastQuestionRef.current)
   }
 
   /** Ends a voice session: sends the words heard so far as a route request. */
@@ -83,6 +94,7 @@ export function DescribeRoute({
     wantListenRef.current = false
     recRef.current = null
     setListening(false)
+    pinnedRef.current = {}
     const q = transcriptRef.current.trim()
     transcriptRef.current = ''
     if (q.length >= 3) void submitText(q)
@@ -216,7 +228,7 @@ export function DescribeRoute({
           {error}
         </p>
       )}
-      {reply && <Reply reply={reply} onShow={onShow} onStartGuidance={onStartGuidance} />}
+      {reply && <Reply reply={reply} onShow={onShow} onStartGuidance={onStartGuidance} onChoose={chooseCandidate} />}
     </section>
   )
 }
@@ -225,12 +237,31 @@ function Reply({
   reply,
   onShow,
   onStartGuidance,
+  onChoose,
 }: {
   reply: DescribeReply
   onShow: (plan: RoutePlanResult) => void
   onStartGuidance?: (plan: RoutePlanResult) => void
+  onChoose: (side: 'start' | 'end', id: string) => void
 }) {
   const { route } = reply
+  if (route.status === 'needs_choice' && route.choice_side) {
+    const side = route.choice_side
+    return (
+      <div className="mt-1 flex flex-col gap-1">
+        <p className="text-sm">{route.message}</p>
+        <ul className="flex flex-col items-start gap-1">
+          {route.choices.map((c) => (
+            <li key={c.id}>
+              <Button type="button" variant="ghost" size="sm" onClick={() => onChoose(side, c.id)}>
+                Use {c.name} ({c.lat.toFixed(4)}, {c.lng.toFixed(4)}) as the {side === 'start' ? 'start' : 'destination'}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
   if (route.status !== 'planned' || !route.start || !route.end) {
     return <p className="mt-1 text-sm">{route.message}</p>
   }

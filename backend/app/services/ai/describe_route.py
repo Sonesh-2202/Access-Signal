@@ -7,7 +7,11 @@ avoid features and limits. The model never returns coordinates or a path.
 The server then resolves the names against the places table, runs the existing A* router, checks
 the limits against the router's own numbers, and only then asks a model to write a short explanation
 that cites the route as [T1]. Without a cloud tier nothing is planned. Nothing here writes to the
-database."""
+database.
+
+When a place name matches more than one place, the server returns the candidates (status
+"needs_choice"). The person picks one, and the request runs again with that place's id. No model
+is involved in that step."""
 
 import json
 import logging
@@ -109,14 +113,14 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
 
 
-def resolve_place(db: Session, query: str) -> tuple[RoutePlace | None, bool]:
-    """Find the one place whose name best matches the query. Returns (place, ambiguous).
+def match_places(db: Session, query: str) -> tuple[list[RoutePlace], bool]:
+    """Every place whose name matches the query at the best score. Returns (matches, ambiguous).
     Exact name beats a phrase inside the name, which beats a match on every word. Ties are
-    ambiguous and resolve to nothing, so the server never guesses between two places.
+    returned together and flagged as ambiguous, so the caller can ask the person to choose.
     This reads the places table only (lightweight column projection). No geocoding service is called."""
     words = _words(query)
     if not words:
-        return None, False
+        return [], False
     phrase = " ".join(words)
     best_score = 0
     best: list[RoutePlace] = []
@@ -136,11 +140,24 @@ def resolve_place(db: Session, query: str) -> tuple[RoutePlace | None, bool]:
             best_score, best = score, [p]
         elif score == best_score:
             best.append(p)
-    if not best:
-        return None, False
-    if len(best) > 1:
+    return best, len(best) > 1
+
+
+def resolve_place(db: Session, query: str) -> tuple[RoutePlace | None, bool]:
+    """Find the one place whose name best matches the query. Returns (place, ambiguous).
+    Ties are ambiguous and resolve to nothing, so the server never guesses between two places."""
+    best, ambiguous = match_places(db, query)
+    if ambiguous:
         return None, True
-    return best[0], False
+    return (best[0] if best else None), False
+
+
+def load_place(db: Session, place_id: str) -> RoutePlace | None:
+    """A place by id, for a choice the person made from the candidate list."""
+    row = db.execute(select(Place.id, Place.name, Place.lat, Place.lng).where(Place.id == place_id)).first()
+    if row is None:
+        return None
+    return RoutePlace(id=row[0], name=row[1], lat=row[2], lng=row[3])
 
 
 def unsupported_features(intent: RouteIntent) -> list[str]:
@@ -151,37 +168,58 @@ def unsupported_features(intent: RouteIntent) -> list[str]:
 _CURRENT_LOC_TOKENS = {"current_location", "current location", "my location", "here"}
 
 
+def _pick(db: Session, query: str, chosen: RoutePlace | None) -> tuple[RoutePlace | None, list[RoutePlace]]:
+    """The place for one end of the trip, plus the candidates when the name is ambiguous."""
+    if chosen is not None:
+        return chosen, []
+    best, ambiguous = match_places(db, query)
+    if len(best) == 1 and not ambiguous:
+        return best[0], []
+    return None, best if ambiguous else []
+
+
 def plan_from_intent(db: Session, intent: RouteIntent, *, origin: tuple[float, float] | None = None,
-                     origin_label: str | None = None) -> RoutePlanResult:
+                     origin_label: str | None = None, start_place: RoutePlace | None = None,
+                     end_place: RoutePlace | None = None) -> RoutePlanResult:
     """Turn a validated intent into a route. Every coordinate and distance comes from the places
-    table (or the caller's own GPS origin when current_location is requested) and the router."""
+    table (or the caller's own GPS origin when current_location is requested) and the router.
+    start_place and end_place, when given, are the person's choices from an earlier candidate list."""
     unsupported = unsupported_features(intent)
     start_q = " ".join(_words(intent.start))
-    if start_q in _CURRENT_LOC_TOKENS:
-        if origin is not None:
-            start: RoutePlace | None = RoutePlace(
-                id="current-location",
-                name=(origin_label or "Your current location").strip()[:120] or "Your current location",
-                lat=origin[0],
-                lng=origin[1],
-            )
-            start_ambiguous = False
-        else:
+    start: RoutePlace | None
+    start_choices: list[RoutePlace] = []
+    if start_place is None and start_q in _CURRENT_LOC_TOKENS:
+        if origin is None:
             return RoutePlanResult(
                 status="place_not_found", intent=intent, unsupported=unsupported,
                 message="Turn on Use my location (or name your starting place) so we know where to route from.",
             )
+        start = RoutePlace(
+            id="current-location",
+            name=(origin_label or "Your current location").strip()[:120] or "Your current location",
+            lat=origin[0],
+            lng=origin[1],
+        )
     else:
-        start, start_ambiguous = resolve_place(db, intent.start)
-    end, end_ambiguous = resolve_place(db, intent.end)
-    for query, place, ambiguous in ((intent.start, start, start_ambiguous), (intent.end, end, end_ambiguous)):
-        if place is None:
-            why = "More than one place matches" if ambiguous else "I couldn't find"
+        start, start_choices = _pick(db, intent.start, start_place)
+    end, end_choices = _pick(db, intent.end, end_place)
+    for side, query, place, choices in (
+        ("start", intent.start, start, start_choices),
+        ("end", intent.end, end, end_choices),
+    ):
+        if place is not None:
+            continue
+        if choices:
             return RoutePlanResult(
-                status="place_not_found", intent=intent, unsupported=unsupported,
-                message=f'{why} "{query}" among the places on the map. Use a place name from the Places page, '
-                        "or pick the point on the route planner map.",
+                status="needs_choice", intent=intent, unsupported=unsupported,
+                choice_side=side, choices=choices,
+                message=f'More than one place matches "{query}". Choose the one you mean.',
             )
+        return RoutePlanResult(
+            status="place_not_found", intent=intent, unsupported=unsupported,
+            message=f'I couldn\'t find "{query}" among the places on the map. Use a place name from the Places page, '
+                    "or pick the point on the route planner map.",
+        )
     assert start is not None and end is not None
     start_p = start
     end_p = end
@@ -268,11 +306,15 @@ def _explain(question: str, result: RoutePlanResult) -> tuple[str, str, str | No
 
 
 def describe_route(db: Session, question: str, *, origin: tuple[float, float] | None = None,
-                   origin_label: str | None = None) -> DescribeResult:
+                   origin_label: str | None = None, start_place_id: str | None = None,
+                   end_place_id: str | None = None) -> DescribeResult:
     """Plan a route from a plain-words request and explain it. If the explanation can't be written,
     the planned route is still returned with the router's own message, and source is None."""
     intent, tier = extract_route_intent(question)
-    result = plan_from_intent(db, intent, origin=origin, origin_label=origin_label)
+    start_place = load_place(db, start_place_id) if start_place_id else None
+    end_place = load_place(db, end_place_id) if end_place_id else None
+    result = plan_from_intent(db, intent, origin=origin, origin_label=origin_label,
+                              start_place=start_place, end_place=end_place)
     if result.route is None:
         return DescribeResult(result=result, answer=result.message, source=tier.name, model=tier.model)
     explained = _explain(question, result)

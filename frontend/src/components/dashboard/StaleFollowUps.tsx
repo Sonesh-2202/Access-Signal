@@ -23,6 +23,7 @@ export function StaleFollowUps({ onApproved }: { onApproved?: () => void }) {
   const [sending, setSending] = useState<string | null>(null)
   const [sent, setSent] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
+  const [polishing, setPolishing] = useState<string | null>(null)
 
   const visible = (drafts.data ?? []).filter((d) => !dismissed[d.issue.id])
   if (drafts.loading || drafts.error || visible.length === 0) return null
@@ -41,6 +42,23 @@ export function StaleFollowUps({ onApproved }: { onApproved?: () => void }) {
       setError((e as Error).message)
     } finally {
       setSending(null)
+    }
+  }
+
+  /** Rewrites the note in the box. The staff member still reviews the text and approves it. */
+  async function polish(d: StaleFollowUpDraft) {
+    const current = (notes[d.issue.id] ?? d.draft_message).trim()
+    if (current.length < 5) return
+    setPolishing(d.issue.id)
+    setError(null)
+    try {
+      const res = await api.polishIssueNudge(d.issue.id, current)
+      setNotes((prev) => ({ ...prev, [d.issue.id]: res.text }))
+      announce('Wording polished. Review it before you approve.')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setPolishing(null)
     }
   }
 
@@ -94,6 +112,16 @@ export function StaleFollowUps({ onApproved }: { onApproved?: () => void }) {
                     />
                   </Field>
                   <div className="flex flex-wrap gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      busy={polishing === id}
+                      disabled={value.trim().length < 5}
+                      onClick={() => polish(d)}
+                    >
+                      Polish wording (AI)
+                    </Button>
                     <Button
                       type="button"
                       variant="primary"

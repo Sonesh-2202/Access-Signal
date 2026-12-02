@@ -194,7 +194,10 @@ def test_ambiguous_place_is_not_guessed(client, db, user_headers, grid, ai):
     _place(db, "Grid West Corner", GRID_LAT + STEP, GRID_LNG)
     _place(db, "Grid East Corner", *EAST)
     body = describe(client, user_headers).json()
-    assert body["route"]["status"] == "place_not_found"
+    # Ambiguous names are not guessed. The person now gets the candidates to choose from.
+    assert body["route"]["status"] == "needs_choice"
+    assert body["route"]["choice_side"] == "start"
+    assert len(body["route"]["choices"]) == 2
     assert "More than one place matches" in body["answer"]
 
 

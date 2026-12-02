@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge, SeverityMark } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
 import { Field, Input, Select, Textarea } from '@/components/common/Field'
+import { ReportAssistant } from '@/components/reports/ReportAssistant'
 import { Icon } from '@/components/common/Icon'
 import { Skeleton } from '@/components/common/Skeleton'
 import { Container, ErrorNote } from '@/components/layout/Layout'
@@ -325,6 +326,7 @@ export default function ReportNew() {
                 setTranslation(record)
               }} />
             )}
+            <ReportAssistant onUseDraft={(t) => setDescription(t)} />
             {!hasContent && <p className="text-sm text-muted">Add a description, photo or voice note to continue.</p>}
 
             <div className="flex flex-col gap-1">

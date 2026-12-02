@@ -369,10 +369,13 @@ class RoutePlace(BaseModel):
 
 
 class RoutePlanResult(BaseModel):
-    status: Literal["planned", "place_not_found", "no_route"]
+    status: Literal["planned", "place_not_found", "no_route", "needs_choice"]
     intent: RouteIntent
     start: RoutePlace | None = None
     end: RoutePlace | None = None
+    # When status is needs_choice: which end was ambiguous, and the places it could mean.
+    choice_side: Literal["start", "end"] | None = None
+    choices: list[RoutePlace] = Field(default_factory=list)
     route: RouteOption | None = None  # the router's output, unchanged
     notes: list[str] = Field(default_factory=list)  # outcome of each limit the user set, and routing warnings
     unsupported: list[str] = Field(default_factory=list)  # avoid_features this profile can't enforce
@@ -384,6 +387,9 @@ class DescribeIn(BaseModel):
     text: str = Field(min_length=3, max_length=1000)  # e.g. "step-free from Union Square to Grand Central"
     origin: tuple[float, float] | None = None  # optional user GPS (lat, lng) when user says "from here"
     origin_label: str | None = Field(default=None, max_length=120)
+    # Set when the person picks one of the candidates from a needs_choice answer.
+    start_place_id: str | None = Field(default=None, max_length=64)
+    end_place_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("origin")
     @classmethod
@@ -391,6 +397,57 @@ class DescribeIn(BaseModel):
         if v is not None and not (-90 <= v[0] <= 90 and -180 <= v[1] <= 180):
             raise ValueError("Origin coordinates are out of range")
         return v
+
+
+# ---------------------------------------------------------------- AI assistants
+# Every assistant below is read-only. A person confirms any change, and the server never acts on model output alone.
+class AssistMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=600)
+
+
+class ReportAssistIn(BaseModel):
+    messages: list[AssistMessage] = Field(min_length=1, max_length=12)
+
+
+class ReportAssistOut(BaseModel):
+    reply: str  # the next question, or a short reply to the reporter
+    draft: str | None  # a draft description the reporter may accept or edit. Nothing is filed.
+    source: Literal["gemini", "groq", "nebius"] | None
+    model: str | None
+
+
+class BriefingOut(BaseModel):
+    text: str  # a short spoken-style summary of the trip brief. The brief itself is unchanged.
+    source: Literal["gemini", "groq", "nebius"] | None
+    model: str | None
+
+
+class PolishIn(BaseModel):
+    message: str = Field(min_length=3, max_length=1000)
+
+
+class PolishOut(BaseModel):
+    text: str  # a polished version of the staff message. Nothing is sent or recorded.
+    source: Literal["gemini", "groq", "nebius"] | None
+    model: str | None
+
+
+class AssistantIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+
+class AssistantStep(BaseModel):
+    tool: str  # find_places, plan_route or corridor_brief
+    summary: str  # what the tool returned, in plain words
+
+
+class AssistantOut(BaseModel):
+    answer: str
+    steps: list[AssistantStep]  # the checks the assistant ran, so the person can see where the answer came from
+    source: Literal["gemini", "groq", "nebius"] | None
+    model: str | None
 
 
 class DescribeOut(BaseModel):

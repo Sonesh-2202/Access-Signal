@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 
 from app import __version__
-from app.api.routes import alerts, analytics, auth, evidence, issues, meta, places, reports, rides, routing
+from app.api.routes import alerts, analytics, assistant, auth, evidence, issues, meta, places, reports, rides, routing
 from app.core.config import get_settings
 from app.core.database import SessionLocal, init_db
 from app.models import PathEdge
@@ -114,5 +114,5 @@ app.add_middleware(
 )
 
 
-for r in (auth, meta, evidence, reports, places, routing, issues, analytics, rides, alerts):
+for r in (auth, meta, evidence, reports, places, routing, issues, analytics, rides, alerts, assistant):
     app.include_router(r.router)
