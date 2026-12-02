@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
@@ -97,6 +97,15 @@ async function main() {
     )
   } else {
     const py = findPython()
+    console.log('[dev] Resetting and seeding demo database...')
+    const seed = spawnSync(py, ['-m', 'scripts.seed_demo', '--reset'], {
+      cwd: BACKEND_DIR,
+      stdio: 'inherit',
+      env: process.env,
+    })
+    if (seed.status !== 0) {
+      console.warn(`[dev] seed_demo exited with code ${seed.status ?? 1}; continuing anyway.`)
+    }
     console.log(`[dev] Starting FastAPI backend on http://${apiHost}:${apiPort} (${py})`)
     const api = spawn(py, ['-m', 'uvicorn', 'app.main:app', '--host', apiHost, '--port', String(apiPort), '--reload'], {
       cwd: BACKEND_DIR,
