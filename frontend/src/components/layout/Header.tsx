@@ -78,9 +78,6 @@ export function Header() {
           </ButtonLink>
           {user ? (
             <div className="hidden items-center gap-1 lg:flex">
-              <Link to="/settings#alerts" className="min-h-touch px-1 text-sm text-ink underline decoration-rule underline-offset-[3px] hover:decoration-ink">
-                Alerts{unread > 0 ? ` (${unread} new)` : ''}
-              </Link>
               <span className="max-w-[160px] truncate text-sm text-muted" title={user.email}>
                 {user.display_name}
               </span>
