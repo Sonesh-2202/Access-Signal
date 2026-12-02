@@ -364,22 +364,6 @@ export default function RoutePlanner() {
 
           <DescribeRoute onShow={(p) => showPlan(p, false)} onStartGuidance={(p) => showPlan(p, true)} />
           <AssistantPanel />
-          <div className="border-t border-hair pt-2">
-            <p className="meta">Or try a trip with a known barrier</p>
-            <ul className="mt-1 flex flex-wrap gap-1">
-              {DEMO_TRIPS.map((t) => (
-                <li key={t.id}>
-                  <button
-                    type="button"
-                    onClick={() => tryTrip(t)}
-                    className="min-h-touch rounded-full border border-stone-300/80 bg-paper-raised px-2 text-sm transition-[background-color,transform] duration-150 ease-out hover:bg-paper-sunk active:scale-[0.97]"
-                  >
-                    {t.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
 
           {error && <ErrorNote error={error} />}
           {error && from && to && noStepFreeRouteBarrier(error) && (
