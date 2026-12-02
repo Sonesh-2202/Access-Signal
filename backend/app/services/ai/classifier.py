@@ -14,6 +14,7 @@ import re
 from app.core.config import Settings, get_settings
 from app.domain.taxonomy import subcategory_info
 from app.schemas import Classification
+from app.services.ai import nebius_models
 from app.services.ai.providers import (
     CLOUD_PROVIDERS,
     HeuristicProvider,
