@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Outlet, useLocation } from 'react-router-dom'
 import { onAnnounce } from '@/utils/announce'
 import { cx } from '@/utils/cx'
@@ -91,15 +92,36 @@ export function EmptyState({ title, children, action }: { title: string; childre
   )
 }
 
+/**
+ * Error popup pinned to the top of the viewport, so it shows without scrolling. It stays
+ * until the user closes it or a different error replaces it. role="alert" announces it to
+ * screen readers without moving focus.
+ */
 export function ErrorNote({ error, onRetry }: { error: Error; onRetry?: () => void }) {
-  return (
-    <div role="alert" className="border-l-2 border-signal bg-signal-wash px-2 py-1 text-sm">
-      <p className="text-ink">{error.message || 'Something went wrong.'}</p>
+  const [dismissedFor, setDismissedFor] = useState<Error | null>(null)
+  if (dismissedFor === error) return null
+  return createPortal(
+    <div
+      role="alert"
+      className="fixed inset-x-2 top-2 z-50 border-l-2 border-signal bg-paper-raised px-2 py-1 text-sm shadow-lg sm:left-1/2 sm:right-auto sm:w-[min(32rem,calc(100vw-2rem))] sm:-translate-x-1/2"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-ink">{error.message || 'Something went wrong.'}</p>
+        <button
+          type="button"
+          onClick={() => setDismissedFor(error)}
+          aria-label="Close error"
+          className="-mr-1 min-h-touch min-w-touch shrink-0 px-1 text-ink underline"
+        >
+          Close
+        </button>
+      </div>
       {onRetry && (
         <button type="button" onClick={onRetry} className="mt-0.5 min-h-touch underline">
           Try again
         </button>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }

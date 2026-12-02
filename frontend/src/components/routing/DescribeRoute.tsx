@@ -32,10 +32,13 @@ export function DescribeRoute({
   const [error, setError] = useState<string | null>(null)
   const [reply, setReply] = useState<DescribeReply | null>(null)
   const recRef = useRef<SpeechRecognitionLike | null>(null)
+  const wantListenRef = useRef(false)
+  const transcriptRef = useRef('')
 
   const canMic = hasSpeechRecognition()
 
   useEffect(() => () => {
+    wantListenRef.current = false
     recRef.current?.stop()
     stopSpeaking()
   }, [])
@@ -75,43 +78,77 @@ export function DescribeRoute({
     void submitText(text)
   }
 
-  function toggleSpeakTrip() {
-    if (listening) {
-      recRef.current?.stop()
-      recRef.current = null
-      setListening(false)
-      return
-    }
+  /** Ends a voice session: sends the words heard so far as a route request. */
+  function finishListening() {
+    wantListenRef.current = false
+    recRef.current = null
+    setListening(false)
+    const q = transcriptRef.current.trim()
+    transcriptRef.current = ''
+    if (q.length >= 3) void submitText(q)
+  }
+
+  function startListening(): boolean {
     const r = createSpeechRecognition()
-    if (!r) return
-    r.continuous = false
+    if (!r) return false
+    // Keep listening through pauses. The browser still ends sessions on its own, so onend
+    // restarts the session until the user presses Stop.
+    r.continuous = true
     r.interimResults = true
     r.lang = 'en-US'
-    let finalTranscript = ''
     r.onresult = (e) => {
       let interim = ''
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i]
-        if (res.isFinal) finalTranscript += res[0].transcript + ' '
+        if (res.isFinal) transcriptRef.current += res[0].transcript + ' '
         else interim += res[0].transcript
       }
-      const combined = (finalTranscript + interim).trim()
+      const combined = (transcriptRef.current + interim).trim()
       if (combined) setText(combined)
     }
-    r.onerror = () => setListening(false)
-    r.onend = () => {
-      setListening(false)
-      const q = finalTranscript.trim()
-      if (q.length >= 3) void submitText(q)
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
+        wantListenRef.current = false
+        setError('Microphone access is blocked or unavailable. Allow the microphone in your browser, or type the trip.')
+      }
     }
+    r.onend = () => {
+      if (!wantListenRef.current) {
+        finishListening()
+        return
+      }
+      try {
+        r.start()
+      } catch {
+        finishListening()
+      }
+    }
+    recRef.current = r
     try {
       r.start()
-      recRef.current = r
-      setListening(true)
-      announce('Listening for your route request')
+      return true
     } catch {
-      setListening(false)
+      recRef.current = null
+      return false
     }
+  }
+
+  function toggleSpeakTrip() {
+    if (wantListenRef.current) {
+      // onend runs finishListening, which sends the transcript and clears the button.
+      wantListenRef.current = false
+      if (recRef.current) recRef.current.stop()
+      else finishListening()
+      return
+    }
+    transcriptRef.current = ''
+    wantListenRef.current = true
+    if (!startListening()) {
+      wantListenRef.current = false
+      return
+    }
+    setListening(true)
+    announce('Listening for your route request')
   }
 
   return (
