@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-20b"
     nebius_api_key: str | None = None
     nebius_api_base: str = "https://api.tokenfactory.nebius.com/v1"
-    nebius_model: str = "meta-llama/Llama-3.3-70B-Instruct"
+    nebius_model: str = "MiniMaxAI/MiniMax-M3.1-Flash"
     nebius_vision: bool = False
     classify_rate_limit_per_minute: int = 20
     classify_max_body_bytes: int = 16_384

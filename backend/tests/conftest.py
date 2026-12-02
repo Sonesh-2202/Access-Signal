@@ -13,6 +13,11 @@ os.environ["CORS_ORIGINS"] = "http://localhost:5173,https://demo-owner.github.io
 for _var in ("GEMINI_API_KEY", "GROQ_API_KEY", "NEBIUS_API_KEY", "STORAGE_BACKEND", "ENVIRONMENT"):
     os.environ.pop(_var, None)
 
+from app.core.config import Settings  # noqa: E402
+
+# Tests never read the developer's .env, so a real key there cannot reach a provider.
+Settings.model_config["env_file"] = None
+
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
