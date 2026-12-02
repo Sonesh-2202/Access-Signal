@@ -106,6 +106,23 @@ const PLACE_SEEDS: PlaceSeed[] = [
   { id: 'plc-morgan', name: 'The Morgan Library & Museum', type: 'museum', lat: 40.7492, lng: -73.9813, address: '225 Madison Ave', v: 'verified', checkedH: 210, features: { step_free_entrance: 'available', elevator: 'available', accessible_restroom: 'available', hearing_loop: 'available' } },
   { id: 'plc-newmuseum', name: 'New Museum', type: 'museum', lat: 40.7224, lng: -73.9929, address: '235 Bowery', v: 'verified', checkedH: 300, features: { step_free_entrance: 'available', elevator: 'available', automatic_door: 'available' } },
   { id: 'plc-moma', name: 'Museum of Modern Art', type: 'museum', lat: 40.7614, lng: -73.9776, address: '11 W 53rd St', v: 'verified', checkedH: 180, features: { step_free_entrance: 'available', elevator: 'available', accessible_restroom: 'available', hearing_loop: 'available' } },
+  // Global hubs
+  { id: 'plc-bk-atlantic', name: 'Atlantic Terminal / Barclays Center', type: 'transit_station', lat: 40.6844, lng: -73.9776, address: 'Atlantic Ave & Flatbush Ave, Brooklyn, NY', v: 'disputed', checkedH: 12, features: { step_free_entrance: 'available', elevator: 'unavailable', tactile_paving: 'available' } },
+  { id: 'plc-qns-flushing', name: 'Flushing–Main St Station', type: 'transit_station', lat: 40.7596, lng: -73.8300, address: 'Main St & Roosevelt Ave, Queens, NY', v: 'partially_verified', checkedH: 36, features: { step_free_entrance: 'available', elevator: 'available' } },
+  { id: 'plc-sf-ferry', name: 'San Francisco Ferry Building', type: 'transit_station', lat: 37.7955, lng: -122.3937, address: '1 Ferry Building, San Francisco, CA', v: 'verified', checkedH: 24, features: { step_free_entrance: 'available', tactile_paving: 'available', accessible_restroom: 'available' } },
+  { id: 'plc-la-union', name: 'Los Angeles Union Station', type: 'transit_station', lat: 34.0562, lng: -118.2365, address: '800 N Alameda St, Los Angeles, CA', v: 'disputed', checkedH: 15, features: { step_free_entrance: 'available', elevator: 'limited', accessible_restroom: 'available' } },
+  { id: 'plc-chi-millennium', name: 'Chicago Millennium Park', type: 'park', lat: 41.8826, lng: -87.6226, address: '201 E Randolph St, Chicago, IL', v: 'partially_verified', checkedH: 48, features: { step_free_entrance: 'available', tactile_paving: 'available' } },
+  { id: 'plc-lon-kx', name: "King's Cross St Pancras", type: 'transit_station', lat: 51.5308, lng: -0.1238, address: 'Euston Rd, London, UK', v: 'disputed', checkedH: 10, features: { step_free_entrance: 'available', elevator: 'unavailable', tactile_paving: 'available', accessible_restroom: 'available' } },
+  { id: 'plc-par-gdn', name: 'Gare du Nord', type: 'transit_station', lat: 48.8809, lng: 2.3553, address: '18 Rue de Dunkerque, Paris, France', v: 'partially_verified', checkedH: 30, features: { step_free_entrance: 'available', elevator: 'available' } },
+  { id: 'plc-ber-alex', name: 'Berlin Alexanderplatz', type: 'transit_station', lat: 52.5219, lng: 13.4132, address: 'Alexanderplatz, Berlin, Germany', v: 'partially_verified', checkedH: 42, features: { step_free_entrance: 'available', elevator: 'available', tactile_paving: 'available' } },
+  { id: 'plc-bom-csmt', name: 'Chhatrapati Shivaji Maharaj Terminus', type: 'transit_station', lat: 18.9398, lng: 72.8355, address: 'Fort, Mumbai, India', v: 'partially_verified', checkedH: 28, features: { step_free_entrance: 'limited', tactile_paving: 'available' } },
+  { id: 'plc-del-cp', name: 'Connaught Place / Rajiv Chowk', type: 'transit_station', lat: 28.6315, lng: 77.2167, address: 'Connaught Place, New Delhi, India', v: 'partially_verified', checkedH: 36, features: { step_free_entrance: 'available', elevator: 'available', tactile_paving: 'available' } },
+  { id: 'plc-blr-mg', name: 'MG Road Metro Station', type: 'transit_station', lat: 12.9756, lng: 77.6066, address: 'Mahatma Gandhi Rd, Bengaluru, India', v: 'disputed', checkedH: 18, features: { step_free_entrance: 'available', elevator: 'unavailable', tactile_paving: 'available' } },
+  { id: 'plc-tyo-shinjuku', name: 'Shinjuku Station', type: 'transit_station', lat: 35.6896, lng: 139.7006, address: 'Shinjuku, Tokyo, Japan', v: 'verified', checkedH: 20, features: { step_free_entrance: 'available', elevator: 'available', tactile_paving: 'available', accessible_restroom: 'available' } },
+  { id: 'plc-sin-raffles', name: 'Marina Bay / Raffles Place', type: 'transit_station', lat: 1.2839, lng: 103.8515, address: '5 Raffles Place, Singapore', v: 'verified', checkedH: 16, features: { step_free_entrance: 'available', elevator: 'available', tactile_paving: 'available', accessible_restroom: 'available' } },
+  { id: 'plc-gru-masp', name: 'Avenida Paulista (MASP)', type: 'museum', lat: -23.5614, lng: -46.6559, address: 'Av. Paulista 1578, São Paulo, Brazil', v: 'partially_verified', checkedH: 50, features: { step_free_entrance: 'available', elevator: 'available', accessible_restroom: 'available' } },
+  { id: 'plc-cpt-va', name: 'V&A Waterfront', type: 'place', lat: -33.9036, lng: 18.4205, address: 'Breakwater Blvd, Cape Town, South Africa', v: 'verified', checkedH: 40, features: { step_free_entrance: 'available', accessible_restroom: 'available' } },
+  { id: 'plc-syd-cq', name: 'Circular Quay', type: 'transit_station', lat: -33.8614, lng: 151.2108, address: 'Alfred St, Sydney, Australia', v: 'disputed', checkedH: 14, features: { step_free_entrance: 'available', elevator: 'unavailable', tactile_paving: 'available' } },
 ]
 
 /* ------------------------------------------------------------------ reports */
@@ -184,6 +201,23 @@ const BACKGROUND: [string, number, number, string, string, number, string][] = [
   ['1st Ave & E 6th St', 40.7254, -73.9867, 'sidewalk', 'narrow_sidewalk', 0.35, 'Planters plus a sidewalk café narrow the path to one person.'],
   ['W Broadway & Spring St', 40.7255, -74.0016, 'entrance', 'step_at_entrance', 0.48, 'Post office annex entrance has a single 6-inch step, no ramp.'],
   ['Lafayette St & E 4th St', 40.7276, -73.9925, 'wayfinding', 'poor_lighting', 0.42, 'Street lights out under the scaffolding, hard to see the curb edge.'],
+  // Global reports
+  ['Atlantic Ave & Flatbush Ave, Brooklyn, NY', 40.6846, -73.9774, 'transit', 'station_elevator_outage', 0.72, 'Main street-to-mezzanine elevator at Atlantic Ave entrance is out of service.'],
+  ['Main St & Roosevelt Ave, Queens, NY', 40.7598, -73.8298, 'sidewalk', 'obstruction', 0.56, 'Vendor carts and barriers narrow the accessible sidewalk outside Flushing–Main St.'],
+  ['E 161st St & River Ave, Bronx, NY', 40.8281, -73.9255, 'ramp', 'damaged_ramp', 0.52, 'Cracked asphalt lip at the northeast corner curb ramp catches front casters.'],
+  ['1 Ferry Building, San Francisco, CA', 37.7957, -122.3935, 'crossing', 'missing_tactile_paving', 0.48, 'Tactile warning strip at the Embarcadero crosswalk is worn away.'],
+  ['800 N Alameda St, Los Angeles, CA', 34.0564, -118.2362, 'transit', 'station_elevator_outage', 0.68, 'East portal tunnel elevator to Tracks 7–8 temporarily offline for maintenance.'],
+  ['201 E Randolph St, Chicago, IL', 41.8828, -87.6223, 'sidewalk', 'construction', 0.61, 'Scaffolded walkway along Michigan Ave leaves only 85 cm clear width.'],
+  ['Euston Rd, London, UK', 51.5310, -0.1235, 'transit', 'station_elevator_outage', 0.75, 'Lift to the Northern line southbound platform at King’s Cross is out of service.'],
+  ['18 Rue de Dunkerque, Paris, France', 48.8811, 2.3555, 'sidewalk', 'obstruction', 0.54, 'Delivery pallets blocking the dropped kerb on Rue de Maubeuge.'],
+  ['Alexanderplatz, Berlin, Germany', 52.5221, 13.4134, 'crossing', 'no_audible_signal', 0.51, 'Acoustic beacon on the Karl-Liebknecht-Straße crossing is offline.'],
+  ['DN Road, Fort, Mumbai, India', 18.9400, 72.8357, 'ramp', 'missing_curb_cut', 0.66, 'High kerb with no dropped curb cut at the pedestrian island outside CSMT.'],
+  ['Connaught Place, New Delhi, India', 28.6317, 77.2169, 'sidewalk', 'obstruction', 0.58, 'Junction box and parked scooters blocking the outer circle tactile path.'],
+  ['MG Road, Bengaluru, India', 12.9758, 77.6068, 'transit', 'station_elevator_outage', 0.69, 'South entrance street-level lift undergoing scheduled servicing.'],
+  ['Shinjuku West Exit, Tokyo, Japan', 35.6898, 139.7008, 'sidewalk', 'construction', 0.62, 'West Exit plaza redevelopment reroutes tactile paving around temporary hoarding.'],
+  ['Av. Paulista 1578, São Paulo, Brazil', -23.5612, -46.6557, 'sidewalk', 'broken_pavement', 0.49, 'Loose paving tiles near the bus stop east of MASP.'],
+  ['Breakwater Blvd, Cape Town, South Africa', -33.9034, 18.4207, 'sidewalk', 'broken_pavement', 0.46, 'Uneven boardwalk planks near the Clock Tower swing bridge.'],
+  ['Alfred St, Circular Quay, Sydney, Australia', -33.8612, 151.2110, 'transit', 'station_elevator_outage', 0.71, 'Wharf 3 concourse lift temporarily offline; Wharf 2 lift remains operational.'],
 ]
 
 const ISSUE_ROTATION: IssueStatus[] = ['reported', 'under_review', 'reported', 'confirmed', 'reported']

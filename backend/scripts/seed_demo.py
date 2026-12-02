@@ -309,6 +309,138 @@ def background(db, u: dict[str, User], graph: dict) -> None:
             add_issue(db, r, [])
 
 
+# (name, place_type, lat, lng, address, tags, cat, sub, desc, days_ago, resolved)
+GLOBAL_HUBS = [
+    # NYC Outer Boroughs
+    ("Atlantic Terminal / Barclays Center", "station", 40.6844, -73.9776, "Atlantic Ave & Flatbush Ave, Brooklyn, NY",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "elevator_lift", "out_of_service", "Main street-to-mezzanine elevator at Atlantic Ave entrance is out of service.", 1.5, False),
+    ("Flushing-Main St Station", "station", 40.7596, -73.8300, "Main St & Roosevelt Ave, Queens, NY",
+     {"wheelchair": "yes", "elevator": "yes"},
+     "sidewalk", "obstruction", "Street vendor carts and construction barriers narrowing the accessible sidewalk outside the station.", 3.0, False),
+    ("161 St-Yankee Stadium", "station", 40.8279, -73.9258, "E 161st St & River Ave, Bronx, NY",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "curb_ramp", "broken_pavement", "Cracked asphalt lip at the northeast corner curb ramp catches front wheelchair casters.", 4.0, False),
+    ("St. George Ferry Terminal", "station", 40.6437, -74.0736, "1 Bay St, Staten Island, NY",
+     {"wheelchair": "yes", "elevator": "yes", "toilets:wheelchair": "yes"},
+     "ramp", "blocked_ramp", "Temporary utility cones placed across the lower ramp approach to the bus bay.", 2.0, False),
+    # US Cities
+    ("San Francisco Ferry Building", "station", 37.7955, -122.3937, "1 Ferry Building, San Francisco, CA",
+     {"wheelchair": "yes", "tactile_paving": "yes", "toilets:wheelchair": "yes"},
+     "curb_ramp", "missing_tactile", "Tactile warning strip at the Embarcadero crosswalk is worn away.", 5.0, False),
+    ("Los Angeles Union Station", "station", 34.0562, -118.2365, "800 N Alameda St, Los Angeles, CA",
+     {"wheelchair": "yes", "elevator": "yes", "toilets:wheelchair": "yes"},
+     "elevator_lift", "out_of_service", "East portal tunnel elevator to Tracks 7-8 temporarily offline for maintenance.", 1.2, False),
+    ("Chicago Millennium Park", "park", 41.8826, -87.6226, "201 E Randolph St, Chicago, IL",
+     {"wheelchair": "yes", "tactile_paving": "yes"},
+     "sidewalk", "construction", "Scaffolded walkway along Michigan Ave leaves only 85 cm clear width.", 6.0, False),
+    ("Boston South Station", "station", 42.3519, -71.0552, "700 Atlantic Ave, Boston, MA",
+     {"wheelchair": "yes", "elevator": "yes"},
+     "crossing", "broken_signal", "Audible pedestrian signal at Atlantic Ave & Summer St is silent on the eastbound phase.", 3.5, False),
+    ("Seattle Pike Place Market", "attraction", 47.6097, -122.3422, "85 Pike St, Seattle, WA",
+     {"wheelchair": "limited", "elevator": "yes"},
+     "sidewalk", "broken_pavement", "Cobblestone ruts near the main arcade entrance cause heavy vibration for manual chairs.", 14.0, True),
+    ("Washington Union Station", "station", 38.8977, -77.0063, "50 Massachusetts Ave NE, Washington, DC",
+     {"wheelchair": "yes", "elevator": "yes", "toilets:wheelchair": "yes"},
+     "door_entrance", "heavy_door", "Automatic opener button on the west side entrance is unresponsive.", 2.5, False),
+    # Americas
+    ("Toronto Union Station", "station", 43.6453, -79.3806, "65 Front St W, Toronto, ON, Canada",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "elevator_lift", "out_of_service", "York Concourse elevator to the GO platform is out of service.", 1.8, False),
+    ("Zócalo / Plaza de la Constitución", "attraction", 19.4326, -99.1332, "Centro Histórico, Ciudad de México, Mexico",
+     {"wheelchair": "yes"},
+     "curb_ramp", "steep_grade", "Steep curb apron on the northwest corner near Calle 5 de Mayo.", 7.0, False),
+    ("Avenida Paulista (MASP)", "museum", -23.5614, -46.6559, "Av. Paulista 1578, São Paulo, Brazil",
+     {"wheelchair": "yes", "elevator": "yes", "toilets:wheelchair": "yes"},
+     "sidewalk", "broken_pavement", "Loose paving tiles near the bus stop east of MASP.", 4.5, False),
+    ("Obelisco / Av. 9 de Julio", "attraction", -34.6037, -58.3816, "Av. 9 de Julio, Buenos Aires, Argentina",
+     {"wheelchair": "yes", "tactile_paving": "yes"},
+     "crossing", "missing_tactile", "Tactile guidance tiles damaged at the Metrobus median crossing.", 8.0, False),
+    # Europe
+    ("King's Cross St Pancras", "station", 51.5308, -0.1238, "Euston Rd, London, UK",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes", "toilets:wheelchair": "yes"},
+     "elevator_lift", "out_of_service", "Lift to the Northern line southbound platform is out of service.", 1.0, False),
+    ("Gare du Nord", "station", 48.8809, 2.3553, "18 Rue de Dunkerque, Paris, France",
+     {"wheelchair": "yes", "elevator": "yes"},
+     "sidewalk", "obstruction", "Delivery pallets blocking the dropped kerb on Rue de Maubeuge.", 2.2, False),
+    ("Berlin Alexanderplatz", "station", 52.5219, 13.4132, "Alexanderplatz, Berlin, Germany",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "crossing", "broken_signal", "Acoustic beacon on the Karl-Liebknecht-Straße crossing is offline.", 3.0, False),
+    ("Madrid Atocha", "station", 40.4068, -3.6908, "Plaza del Emperador Carlos V, Madrid, Spain",
+     {"wheelchair": "yes", "elevator": "yes"},
+     "ramp", "blocked_ramp", "Maintenance fencing temporarily narrows the step-free ramp to the Cercanías hall.", 16.0, True),
+    ("Roma Termini", "station", 41.9009, 12.5020, "Piazza dei Cinquecento, Roma, Italy",
+     {"wheelchair": "yes", "elevator": "yes"},
+     "curb_ramp", "broken_pavement", "Settled cobbles at the taxi rank curb cut create a 4 cm vertical lip.", 5.5, False),
+    ("Amsterdam Centraal", "station", 52.3791, 4.9003, "Stationsplein, Amsterdam, Netherlands",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "sidewalk", "construction", "Tramway track work narrows the waterfront pedestrian path.", 4.0, False),
+    # Asia
+    ("Chhatrapati Shivaji Maharaj Terminus", "station", 18.9398, 72.8355, "Fort, Mumbai, Maharashtra, India",
+     {"wheelchair": "limited", "tactile_paving": "yes"},
+     "curb_ramp", "missing_ramp", "High kerb with no dropped curb cut at the DN Road pedestrian island.", 2.0, False),
+    ("Connaught Place", "attraction", 28.6315, 77.2167, "Rajiv Chowk, New Delhi, India",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "sidewalk", "obstruction", "Electrical junction box and parked scooters blocking the outer circle tactile path.", 3.0, False),
+    ("MG Road Metro Station", "station", 12.9756, 77.6066, "Mahatma Gandhi Rd, Bengaluru, India",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "elevator_lift", "out_of_service", "South entrance street-level lift undergoing scheduled servicing.", 1.5, False),
+    ("Shinjuku Station", "station", 35.6896, 139.7006, "Shinjuku, Tokyo, Japan",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes", "toilets:wheelchair": "yes"},
+     "sidewalk", "construction", "West Exit plaza redevelopment reroutes tactile paving around temporary hoarding.", 2.5, False),
+    ("Marina Bay / Raffles Place", "station", 1.2839, 103.8515, "5 Raffles Place, Singapore",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes", "toilets:wheelchair": "yes"},
+     "door_entrance", "heavy_door", "Manual glass door at Exit B requires high pull force; automated slider is nearby.", 12.0, True),
+    ("Seoul Station", "station", 37.5547, 126.9707, "Hangang-daero, Yongsan-gu, Seoul, South Korea",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "crossing", "missing_tactile", "Temporary asphalt patch at crosswalk lacks braille blocks.", 4.0, False),
+    ("Dubai Mall / Burj Khalifa", "attraction", 25.1972, 55.2744, "Downtown Dubai, UAE",
+     {"wheelchair": "yes", "elevator": "yes", "toilets:wheelchair": "yes"},
+     "ramp", "blocked_ramp", "Event barriers partially restrict the boulevard promenade ramp.", 2.0, False),
+    # Africa
+    ("V&A Waterfront", "attraction", -33.9036, 18.4205, "Breakwater Blvd, Cape Town, South Africa",
+     {"wheelchair": "yes", "toilets:wheelchair": "yes"},
+     "sidewalk", "broken_pavement", "Uneven boardwalk planks near the Clock Tower swing bridge.", 5.0, False),
+    ("Kenyatta Avenue CBD", "attraction", -1.2864, 36.8172, "Kenyatta Ave, Nairobi, Kenya",
+     {"wheelchair": "limited"},
+     "curb_ramp", "missing_ramp", "Stepped kerb without a ramp at the Kimathi St intersection.", 6.0, False),
+    ("Tahrir Square", "attraction", 30.0444, 31.2357, "Midan El-Tahrir, Cairo, Egypt",
+     {"wheelchair": "limited"},
+     "curb_ramp", "steep_grade", "Steep pedestrian island lip near the Egyptian Museum crossing.", 7.0, False),
+    # Oceania
+    ("Circular Quay", "station", -33.8614, 151.2108, "Alfred St, Sydney, NSW, Australia",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes", "toilets:wheelchair": "yes"},
+     "elevator_lift", "out_of_service", "Wharf 3 concourse lift temporarily offline; Wharf 2 lift remains operational.", 1.5, False),
+    ("Flinders Street Station", "station", -37.8183, 144.9671, "Flinders St, Melbourne, VIC, Australia",
+     {"wheelchair": "yes", "elevator": "yes", "tactile_paving": "yes"},
+     "crossing", "broken_signal", "Audible tactile push-button at Swanston St corner has low volume.", 15.0, True),
+]
+
+
+def seed_global(db, u: dict[str, User]) -> None:
+    """Seed representative places and barrier reports across all continents."""
+    community = [u[k] for k in ("priya", "tomas", "june", "eli", "ana", "kwame", "rosa")]
+    for idx, (name, ptype, lat, lng, addr, tags, cat, sub, desc, days_ago, resolved) in enumerate(GLOBAL_HUBS):
+        place = Place(name=name, place_type=ptype, lat=lat, lng=lng, address=addr, osm_tags=tags)
+        db.add(place)
+        db.flush()
+        place_service.init_osm_features(place)
+        place_service.recompute_verification(place)
+
+        r = make_report(
+            db, community[idx % len(community)],
+            lat + 0.00025, lng + 0.00025,
+            cat, sub, desc, ago(days=days_ago), addr, place=place, ai=True,
+        )
+        if resolved:
+            t1 = ago(days=days_ago - 1)
+            t2 = ago(days=max(0.2, days_ago - 3))
+            add_issue(db, r, [("confirmed", u["dana"], None, t1), ("resolved", u["marcus"], "Fixed and verified.", t2)],
+                      assignee=u["marcus"], resolution="Accessibility barrier resolved and inspected.")
+        else:
+            add_issue(db, r, [("confirmed", u["dana"], None, ago(days=max(0.1, days_ago - 0.3)))])
+
+
 def ensure_schema(reset: bool) -> None:
     """SQLite (local default): create_all, as before. Postgres (docker-compose, Supabase):
     Alembic, so the app's `alembic upgrade head` on boot finds the schema it expects."""
@@ -362,6 +494,8 @@ def main() -> int:
         print("Writing demo narrative...")
         narrative(db, users, places)
         background(db, users, graph)
+        print("Seeding global hubs and reports...")
+        seed_global(db, users)
         db.flush()
 
         print("Scoring confidence and updating place profiles...")
