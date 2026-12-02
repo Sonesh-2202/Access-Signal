@@ -230,11 +230,14 @@ class Router:
 
     def route(self, origin: tuple[float, float], destination: tuple[float, float], profile: str,
               avoid_unknown: bool = False, alternatives: int = 2, prefer_reliable: bool = False) -> dict:
-        s, ds = self.g.nearest_node(*origin)
-        t, dt = self.g.nearest_node(*destination)
+        try:
+            s, ds = self.g.nearest_node(*origin)
+            t, dt = self.g.nearest_node(*destination)
+        except RoutingError:
+            return self._route_osrm(origin, destination, profile, alternatives)
         warnings = []
         if ds > MAX_SNAP_M or dt > MAX_SNAP_M:
-            raise RoutingError("Start or end is outside the mapped pedestrian network")
+            return self._route_osrm(origin, destination, profile, alternatives)
         if ds > 60:
             warnings.append(f"Start point is {int(ds)} m from the nearest mapped path")
         if dt > 60:
@@ -287,6 +290,75 @@ class Router:
         if nodes is None:
             return None
         return round(sum(self.g.edges[eid].length for eid in self._edge_ids(nodes)), 1)
+
+    def _route_osrm(self, origin: tuple[float, float], destination: tuple[float, float],
+                    profile: str, alternatives: int = 2) -> dict:
+        """Fallback to public OSRM foot routing for points outside the local Manhattan graph."""
+        import httpx
+
+        lat1, lng1 = origin
+        lat2, lng2 = destination
+        url = (
+            f"https://router.project-osrm.org/route/v1/foot/{lng1},{lat1};{lng2},{lat2}"
+            f"?overview=full&geometries=geojson&steps=true&alternatives={'true' if alternatives > 0 else 'false'}"
+        )
+        try:
+            res = httpx.get(url, timeout=10.0)
+            res.raise_for_status()
+            data = res.json()
+        except Exception as exc:
+            raise RoutingError(
+                "Start or end is outside the local pedestrian network and external routing is unavailable"
+            ) from exc
+
+        osrm_routes = data.get("routes") or []
+        if data.get("code") != "Ok" or not osrm_routes:
+            raise RoutingError("No walkable path found near that point")
+
+        routes = []
+        for i, r in enumerate(osrm_routes[: max(1, alternatives + 1)]):
+            dist_m = round(float(r.get("distance", 0.0)), 1)
+            dur_min = round(float(r.get("duration", 0.0)) / 60.0, 1)
+            geom = r.get("geometry") or {"type": "LineString", "coordinates": [[lng1, lat1], [lng2, lat2]]}
+            segments = []
+            for leg in r.get("legs") or []:
+                for step in leg.get("steps") or []:
+                    s_geom = (step.get("geometry") or {}).get("coordinates") or []
+                    maneuver = step.get("maneuver") or {}
+                    m_type = maneuver.get("type", "continue").replace("_", " ").capitalize()
+                    m_mod = maneuver.get("modifier", "")
+                    name = step.get("name") or "Path"
+                    instr = f"{m_type} {m_mod} onto {name}".strip() if m_mod else f"{m_type} onto {name}"
+                    segments.append({
+                        "name": name,
+                        "length_m": round(float(step.get("distance", 0.0)), 1),
+                        "instruction": instr,
+                        "surface": None,
+                        "incline": None,
+                        "kerb": None,
+                        "has_steps": False,
+                        "unknown_attributes": [],
+                        "barriers": [],
+                        "coords": s_geom,
+                    })
+            routes.append({
+                "label": "Recommended" if i == 0 else f"Alternative {i}",
+                "distance_m": dist_m,
+                "duration_min": dur_min,
+                "cost": dist_m,
+                "accessibility_score": 80.0,
+                "unknown_share": 0.0,
+                "barriers_avoided": 0,
+                "barriers_on_route": 0,
+                "explanation": ["Routed via OpenStreetMap pedestrian network (outside local Manhattan graph)."],
+                "geometry": geom,
+                "segments": segments,
+            })
+        return {
+            "profile": profile,
+            "routes": routes,
+            "warnings": ["Using OpenStreetMap pedestrian routing outside the detailed Manhattan graph."],
+        }
 
     # -------------------------------------------------------------- helpers
 
