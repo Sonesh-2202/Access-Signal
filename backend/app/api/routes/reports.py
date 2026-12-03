@@ -10,7 +10,7 @@ from app.api.dependencies import classify_limit, current_user, text_ai_limit
 from app.api.serializers import report_detail, report_summary
 from app.core.database import get_db
 from app.domain.taxonomy import is_valid_category, subcategory_info
-from app.models import Evidence, IssueHistory, Place, Report, User
+from app.models import Evidence, Issue, IssueHistory, Place, Report, User
 from app.schemas import (
     Classification,
     ClassifyIn,
@@ -21,6 +21,7 @@ from app.schemas import (
     ReportCreate,
     ReportDetail,
     ReportPage,
+    ReportSummary,
     TranslateIn,
     TranslateOut,
 )
@@ -186,6 +187,21 @@ def create_report(body: ReportCreate, user: User = Depends(current_user), db: Se
     return report_detail(db, report)
 
 
+def _list_conditions(bbox: str | None, category: list[str] | None, status_: list[str] | None, q: str | None) -> list:
+    conds = []
+    box = _parse_bbox(bbox)
+    if box:
+        conds.append(Report.lng.between(box[0], box[2]))
+        conds.append(Report.lat.between(box[1], box[3]))
+    if category:
+        conds.append(Report.category.in_(category))
+    conds.append(Report.status.in_(status_) if status_ else Report.status != "duplicate")
+    if q:
+        like = f"%{q.strip()}%"
+        conds.append(or_(Report.description.ilike(like), Report.address.ilike(like)))
+    return conds
+
+
 @router.get("", response_model=ReportPage)
 def list_reports(
     bbox: str | None = Query(default=None, description="minLng,minLat,maxLng,maxLat"),
@@ -197,22 +213,30 @@ def list_reports(
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    stmt = _base_query()
-    box = _parse_bbox(bbox)
-    if box:
-        stmt = stmt.where(Report.lng.between(box[0], box[2]), Report.lat.between(box[1], box[3]))
-    if category:
-        stmt = stmt.where(Report.category.in_(category))
-    stmt = stmt.where(Report.status.in_(status_)) if status_ else stmt.where(Report.status != "duplicate")
-    if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Report.description.ilike(like), Report.address.ilike(like)))
-    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    conds = [Report.deleted_at.is_(None), *_list_conditions(bbox, category, status_, q)]
+    # One round trip: the evidence count, issue status and total come back with each row, so
+    # the list does not load every evidence row or issue for the page.
+    evidence_count = select(func.count(Evidence.id)).where(Evidence.report_id == Report.id).correlate(Report).scalar_subquery()
+    issue_status = select(Issue.status).where(Issue.report_id == Report.id).correlate(Report).scalar_subquery()
     order = {"recent": Report.reported_at.desc(), "severity": Report.severity_score.desc(),
              "confidence": Report.confidence_score.desc()}[sort]
-    rows = db.scalars(stmt.order_by(order, Report.id).offset(offset).limit(limit)).all()
+    rows = db.execute(
+        select(Report, evidence_count.label("evidence_count"), issue_status.label("issue_status"),
+               func.count().over().label("total"))
+        .where(*conds).order_by(order, Report.id).offset(offset).limit(limit)
+    ).all()
+    if rows:
+        total = rows[0].total
+    else:
+        total = db.scalar(select(func.count()).select_from(Report).where(*conds)) or 0
+    items = []
+    for row in rows:
+        s = ReportSummary.model_validate(row.Report)
+        s.evidence_count = row.evidence_count or 0
+        s.issue_status = row.issue_status
+        items.append(s)
     nxt = offset + limit if offset + limit < total else None
-    return ReportPage(items=[report_summary(r) for r in rows], total=total, next_offset=nxt)
+    return ReportPage(items=items, total=total, next_offset=nxt)
 
 
 @router.get("/geojson")

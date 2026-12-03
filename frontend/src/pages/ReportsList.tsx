@@ -7,11 +7,9 @@ import { Container, EmptyState, ErrorNote, PageHeader } from '@/components/layou
 import { ReportRow } from '@/components/reports/ReportRow'
 import { useDebounced, useDocumentTitle } from '@/hooks/useAsync'
 import { useTaxonomy } from '@/hooks/useTaxonomy'
-import { api } from '@/services/api'
+import { api, peekReports, reportsListQuery } from '@/services/api'
 import type { ReportSummary } from '@/types'
 import { announce } from '@/utils/announce'
-
-const PAGE = 20
 
 export default function ReportsList() {
   useDocumentTitle('Reports')
@@ -23,9 +21,11 @@ export default function ReportsList() {
   const [q, setQ] = useState(params.get('q') ?? '')
   const dq = useDebounced(q, 350)
 
-  const [items, setItems] = useState<ReportSummary[]>([])
-  const [total, setTotal] = useState(0)
-  const [next, setNext] = useState<number | null>(0)
+  // The last first page for these filters paints at once; the request below refreshes it.
+  const cached = peekReports(reportsListQuery(category, status, sort, dq, 0))
+  const [items, setItems] = useState<ReportSummary[]>(cached?.items ?? [])
+  const [total, setTotal] = useState(cached?.total ?? 0)
+  const [next, setNext] = useState<number | null>(cached ? cached.next_offset : 0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const sentinel = useRef<HTMLDivElement>(null)
@@ -46,14 +46,7 @@ export default function ReportsList() {
       setLoading(true)
       setError(null)
       try {
-        const page = await api.reports({
-          category: category ? [category] : undefined,
-          status: status === 'all' ? ['open', 'resolved'] : [status],
-          sort,
-          q: dq,
-          offset,
-          limit: PAGE,
-        })
+        const page = await api.reports(reportsListQuery(category, status, sort, dq, offset))
         if (g !== gen.current) return
         setItems((prev) => (reset ? page.items : [...prev, ...page.items]))
         setTotal(page.total)
@@ -75,12 +68,13 @@ export default function ReportsList() {
   useEffect(() => {
     const el = sentinel.current
     if (!el) return
+    // Only page on after the first page has arrived; otherwise the first paint can request page one twice.
     const io = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && next !== null && !loading) load(next)
+      if (entries[0].isIntersecting && items.length > 0 && next !== null && !loading) load(next)
     }, { rootMargin: '400px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [next, loading, load])
+  }, [items.length, next, loading, load])
 
   return (
     <Container>
@@ -125,7 +119,8 @@ export default function ReportsList() {
             <EmptyState title="Nothing matches">Try a different type or clear the search.</EmptyState>
           )}
           {items.map((r) => <ReportRow key={r.id} report={r} headingLevel="h3" />)}
-          {loading && Array.from({ length: items.length ? 2 : 5 }).map((_, i) => <ReportRowSkeleton key={i} />)}
+          {loading && items.length === 0 && Array.from({ length: 5 }).map((_, i) => <ReportRowSkeleton key={i} />)}
+          {loading && items.length > 0 && Array.from({ length: 2 }).map((_, i) => <ReportRowSkeleton key={i} />)}
           <div ref={sentinel} />
           {next !== null && !loading && items.length > 0 && (
             <div className="py-2">

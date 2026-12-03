@@ -27,6 +27,8 @@ The last stage before the Kiroween submission: one judge sign-in instead of shar
 1. THE SYSTEM SHALL NOT preload the three.js bundle on pages that have no 3D view.
 2. THE SYSTEM SHALL load the offline dataset only when the API is unreachable or asleep.
 3. THE SYSTEM SHALL keep the initial JavaScript under 150 kB gzip.
+4. WHEN a visitor opens the reports list THE SYSTEM SHALL show the last first page for those filters at once and refresh it in the background.
+5. THE SYSTEM SHALL answer one page of the reports list with one database statement.
 
 ### Requirement 3: One cloud AI provider
 

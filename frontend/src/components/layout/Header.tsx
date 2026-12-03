@@ -4,6 +4,7 @@ import { api } from '@/services/api'
 import { isStaff, readRefreshToken, useAuth } from '@/stores/auth'
 import { cx } from '@/utils/cx'
 import { ButtonLink } from '../common/Button'
+import { prefetchRoute } from '@/services/prefetch'
 import { Dialog } from '../common/Dialog'
 import { DataSourcePill } from './DataSourcePill'
 import { Icon } from '../common/Icon'
@@ -55,6 +56,8 @@ export function Header() {
               <li key={l.to}>
                 <NavLink
                   to={l.to}
+                  onPointerEnter={() => prefetchRoute(l.to)}
+                  onFocus={() => prefetchRoute(l.to)}
                   className={({ isActive }) =>
                     cx(
                       'relative flex min-h-touch items-center px-[12px] text-sm no-underline transition-colors duration-150',
@@ -114,6 +117,8 @@ export function Header() {
               <li key={l.to}>
                 <NavLink
                   to={l.to}
+                  onPointerEnter={() => prefetchRoute(l.to)}
+                  onFocus={() => prefetchRoute(l.to)}
                   className={({ isActive }) =>
                     cx('flex min-h-[52px] items-center border-b border-hair text-lg no-underline', isActive ? 'font-medium' : 'text-ink')
                   }

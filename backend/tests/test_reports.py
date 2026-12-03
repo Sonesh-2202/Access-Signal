@@ -119,3 +119,26 @@ def test_soft_delete(client, user_headers):
     assert client.delete(f"/api/reports/{rep['id']}", headers=user_headers).status_code == 204
     assert client.get(f"/api/reports/{rep['id']}").status_code == 404
     assert client.get("/api/reports").json()["total"] == 0
+
+
+def test_list_returns_total_counts_and_paging_in_one_query(client, db, user_headers):
+    from sqlalchemy import select
+
+    from app.models import Evidence, Report, User
+
+    user = db.scalar(select(User).where(User.email == "reporter@example.org"))
+    for i in range(3):
+        r = Report(user_id=user.id, lat=40.74, lng=-73.99, category="ramp", subcategory="blocked_ramp",
+                   description=f"Ramp blocked {i}", severity_score=0.5, confidence_score=0.5, status="open")
+        db.add(r)
+        db.flush()
+        if i == 0:
+            db.add(Evidence(report_id=r.id, type="photo", mime_type="image/jpeg", meta={}))
+    db.commit()
+    page = client.get("/api/reports?limit=2&offset=0").json()
+    assert page["total"] == 3 and page["next_offset"] == 2 and len(page["items"]) == 2
+    assert client.get("/api/reports?limit=2&offset=2").json()["next_offset"] is None
+    beyond = client.get("/api/reports?offset=10").json()
+    assert beyond["total"] == 3 and beyond["items"] == []
+    counts = {i["description"]: i["evidence_count"] for i in client.get("/api/reports?limit=10").json()["items"]}
+    assert counts == {"Ramp blocked 0": 1, "Ramp blocked 1": 0, "Ramp blocked 2": 0}

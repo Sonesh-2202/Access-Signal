@@ -160,10 +160,35 @@ async function withFallback<T>(live: () => Promise<T>, local: () => T | Promise<
 let firstProbe: Promise<void> | null = null
 const readCache = new Map<string, { value: unknown; expiresAt: number }>()
 const inflightReads = new Map<string, Promise<unknown>>()
+/** First pages of report lists, kept per data source and epoch. Read by `peekReports`. */
+const reportPages = new Map<string, ReportPage>()
+
+function pageKey(query: Query): string {
+  const s = useDataSource.getState()
+  return `${s.mode}:${s.epoch}:${qs(query)}`
+}
+
+/** The last first page for this query, if one was loaded in this session. Synchronous, for the first paint. */
+export function peekReports(query: Query): ReportPage | undefined {
+  return reportPages.get(pageKey(query))
+}
+
+/** The query the reports list sends for a filter set. Shared by the list page and its prefetch. */
+export function reportsListQuery(category: string, status: 'open' | 'resolved' | 'all', sort: string, q: string, offset: number): Query {
+  return {
+    category: category ? [category] : undefined,
+    status: status === 'all' ? ['open', 'resolved'] : [status],
+    sort,
+    q,
+    offset,
+    limit: 20,
+  }
+}
 
 export function clearApiCache() {
   readCache.clear()
   inflightReads.clear()
+  reportPages.clear()
 }
 
 /** Deduplicates concurrent identical reads and caches successful responses briefly to reduce load waterfalls. */
@@ -349,7 +374,11 @@ export const api = {
     return res
   },
   reports: (query: Query, signal?: AbortSignal) =>
-    withFallback(() => request<ReportPage>('GET', '/api/reports', { query, signal }), mock((m) => m.reports(query)), 'reports'),
+    withFallback(() => request<ReportPage>('GET', '/api/reports', { query, signal }), mock((m) => m.reports(query)), 'reports').then((page) => {
+      // Keep the first page of each list so the next visit can paint it before the request returns.
+      if (!query.offset) reportPages.set(pageKey(query), page)
+      return page
+    }),
   reportsGeoJSON: (query: Query) =>
     withFallback(() => request<GeoJSON.FeatureCollection>('GET', '/api/reports/geojson', { query }), mock((m) => m.reportsGeoJSON(query)), 'reports'),
   report: (id: string) =>

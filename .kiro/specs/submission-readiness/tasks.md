@@ -18,5 +18,8 @@
   - _Requirements: 5.1, 5.2, 5.4_
 - [x] 8. Keep hero labels inside the canvas at phone width
   - _Requirements: 5.3_
+- [x] 10. Reports list: one database statement per page; last first page painted from memory; Reports link and report rows prefetch on hover
+  - `routes/reports.py` (`list_reports`), `services/api.ts` (`reportsListQuery`, `peekReports`), `services/prefetch.ts`
+  - _Requirements: 2.4, 2.5_
 - [x] 9. Docs: README screenshots and judge sign-in, DEPLOYMENT, PROJECT_STATUS, `.env.example`
   - _Requirements: 1.4, 3.1_

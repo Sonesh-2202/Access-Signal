@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { catLabel, subLabel, useTaxonomy } from '@/hooks/useTaxonomy'
+import { api } from '@/services/api'
 import type { ReportSummary } from '@/types'
 import { cx } from '@/utils/cx'
 import { timeAgo } from '@/utils/format'
@@ -48,7 +49,13 @@ export function ReportRow({ report: r, active, onHover, compact, headingLevel: H
           )}
         </p>
         <H className="mt-0.5 font-sans text-base font-medium leading-snug">
-          <Link to={`/reports/${r.id}`} className="no-underline after:absolute after:inset-0 hover:underline">
+          <Link
+            to={`/reports/${r.id}`}
+            className="no-underline after:absolute after:inset-0 hover:underline"
+            // Load the detail while the pointer is on the row, so the page opens with its data.
+            onPointerEnter={() => void api.report(r.id).catch(() => undefined)}
+            onFocus={() => void api.report(r.id).catch(() => undefined)}
+          >
             {subLabel(t, r.category, r.subcategory)}
             {r.address && <span className="font-normal text-muted">, {r.address}</span>}
           </Link>
