@@ -75,8 +75,7 @@ describe('hosted demo: sleeping server', () => {
 
 describe('explainability labels', () => {
   it('names the tier that produced each result', () => {
-    expect(aiSourceLabel('gemini')).toBe('Cloud AI (Gemini)')
-    expect(aiSourceLabel('groq')).toBe('Cloud AI (Groq)')
+    expect(aiSourceLabel('nebius')).toBe('Cloud AI (Nebius)')
     expect(aiSourceLabel('heuristic')).toBe('Keyword rules, AI offline')
     expect(aiSourceShort('nebius')).toBe('Cloud AI (Nebius)')
   })

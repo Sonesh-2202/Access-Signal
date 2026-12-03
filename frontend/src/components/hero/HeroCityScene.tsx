@@ -34,6 +34,16 @@ const C = {
   warn: '#D97706',
   tactile: '#D9CBA9',
   paper: '#F8F6F1',
+  // Scene-only tones, kept inside the same warm-grey range as the UI.
+  glass: '#BFC3BD',
+  awning: '#A9583F',
+  timber: '#B59A78',
+  roof: '#6F675C',
+  leaf: '#8A9A7A',
+  leafLight: '#A3B092',
+  trunk: '#6B5B4A',
+  pit: '#B9AE9C',
+  carDark: '#5F5A51',
 }
 
 const ROUTE_Y = 0.42
@@ -145,38 +155,256 @@ function CurbRamp({ at, facing, tone }: { at: P2; facing: 'x+' | 'x-' | 'z+' | '
   )
 }
 
-const BUILDINGS: { x: [number, number]; z: [number, number]; h: number; c: number }[] = [
+interface Building {
+  x: [number, number]
+  z: [number, number]
+  h: number
+  c: number
+  /** Upper floors step back from the street wall. */
+  setback?: boolean
+  /** Glazed ground floor; `awning` adds a canopy over the sidewalk. */
+  shop?: boolean
+  awning?: boolean
+  tank?: boolean
+  hvac?: boolean
+}
+
+const BUILDINGS: Building[] = [
   // north-west: tallest, at the back of the view
-  { x: [-8.7, -5.7], z: [-8.7, -2.45], h: 4.4, c: 1 },
-  { x: [-5.5, -2.85], z: [-5.1, -2.45], h: 2.6, c: 0 },
-  { x: [-5.5, -2.85], z: [-8.7, -5.3], h: 5.2, c: 2 },
+  { x: [-8.7, -5.7], z: [-8.7, -2.45], h: 4.4, c: 1, setback: true, tank: true },
+  { x: [-5.5, -2.85], z: [-5.1, -2.45], h: 2.6, c: 0, shop: true, awning: true, hvac: true },
+  { x: [-5.5, -2.85], z: [-8.7, -5.3], h: 5.2, c: 2, setback: true, hvac: true },
   // north-east
-  { x: [2.85, 5.6], z: [-8.7, -2.45], h: 3.4, c: 2 },
-  { x: [5.8, 8.7], z: [-5.9, -2.45], h: 2.2, c: 0 },
-  { x: [5.8, 8.7], z: [-8.7, -6.1], h: 4.0, c: 3 },
+  { x: [2.85, 5.6], z: [-8.7, -2.45], h: 3.4, c: 2, shop: true, tank: true },
+  { x: [5.8, 8.7], z: [-5.9, -2.45], h: 2.2, c: 0, shop: true, awning: true, hvac: true },
+  { x: [5.8, 8.7], z: [-8.7, -6.1], h: 4.0, c: 3, setback: true, tank: true },
   // south-west
-  { x: [-8.7, -5.3], z: [2.45, 8.7], h: 1.9, c: 3 },
-  { x: [-5.1, -2.85], z: [2.45, 5.5], h: 1.4, c: 1 },
-  { x: [-5.1, -2.85], z: [5.7, 8.7], h: 1.0, c: 0 },
+  { x: [-8.7, -5.3], z: [2.45, 8.7], h: 1.9, c: 3, shop: true, tank: true },
+  { x: [-5.1, -2.85], z: [2.45, 5.5], h: 1.4, c: 1, shop: true, awning: true },
+  { x: [-5.1, -2.85], z: [5.7, 8.7], h: 1.0, c: 0, hvac: true },
   // south-east: low, nearest the camera, so it never hides the crossings
-  { x: [2.85, 4.5], z: [3.4, 8.7], h: 0.7, c: 0 },
-  { x: [6.0, 8.7], z: [2.45, 8.7], h: 1.1, c: 2 },
+  { x: [2.85, 4.5], z: [3.4, 8.7], h: 0.7, c: 0, shop: true },
+  { x: [6.0, 8.7], z: [2.45, 8.7], h: 1.1, c: 2, shop: true, awning: true, hvac: true },
 ]
+
+const FLOOR = 0.36 // storey height in scene units
+const BAY = 0.46 // window bay width
+const SHOPFRONT = 0.4
+
+/**
+ * Floor plates and window bays drawn as hairlines on the two faces the camera sees
+ * (+x and +z). One LineSegments per volume, so the detail costs almost nothing.
+ */
+function FacadeGrid({ x, z, y0, y1 }: { x: [number, number]; z: [number, number]; y0: number; y1: number }) {
+  const geo = useMemo(() => {
+    const v: number[] = []
+    const o = 0.004
+    const top = y1 - 0.14
+    for (let y = y0 + FLOOR; y < top; y += FLOOR) {
+      v.push(x[1] + o, y, z[0] + 0.08, x[1] + o, y, z[1] - 0.08)
+      v.push(x[0] + 0.08, y, z[1] + o, x[1] - 0.08, y, z[1] + o)
+    }
+    const bays = (a: number, b: number, at: (t: number) => void) => {
+      const n = Math.max(1, Math.round((b - a - 0.3) / BAY))
+      for (let i = 0; i <= n; i++) at(a + 0.15 + ((b - a - 0.3) * i) / n)
+    }
+    bays(z[0], z[1], (t) => v.push(x[1] + o, y0 + 0.06, t, x[1] + o, top, t))
+    bays(x[0], x[1], (t) => v.push(t, y0 + 0.06, z[1] + o, t, top, z[1] + o))
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3))
+    return g
+  }, [x, z, y0, y1])
+  useEffect(() => () => geo.dispose(), [geo])
+  return (
+    <lineSegments geometry={geo}>
+      <lineBasicMaterial color={C.ink} transparent opacity={0.11} />
+    </lineSegments>
+  )
+}
+
+/** Ground-floor shop band with an awning on the faces that meet the sidewalk. */
+function Shopfront({ x, z, awning }: { x: [number, number]; z: [number, number]; awning: boolean }) {
+  const w = x[1] - x[0]
+  const d = z[1] - z[0]
+  const y = H_WALK + SHOPFRONT / 2
+  return (
+    <group>
+      <Box pos={[x[1] + 0.006, y, (z[0] + z[1]) / 2]} size={[0.012, SHOPFRONT, d - 0.16]} color={C.glass} edges={0} shadow={false} />
+      <Box pos={[(x[0] + x[1]) / 2, y, z[1] + 0.006]} size={[w - 0.16, SHOPFRONT, 0.012]} color={C.glass} edges={0} shadow={false} />
+      {awning && (
+        <>
+          <Box pos={[x[1] + 0.09, H_WALK + SHOPFRONT + 0.02, (z[0] + z[1]) / 2]} size={[0.18, 0.035, Math.min(1.4, d * 0.5)]} color={C.awning} edges={0.25} />
+          <Box pos={[(x[0] + x[1]) / 2, H_WALK + SHOPFRONT + 0.02, z[1] + 0.09]} size={[Math.min(1.4, w * 0.5), 0.035, 0.18]} color={C.awning} edges={0.25} />
+        </>
+      )}
+    </group>
+  )
+}
+
+/** Timber water tank on steel legs: the most Manhattan object on any roof. */
+function WaterTank({ at, y }: { at: P2; y: number }) {
+  return (
+    <group position={[at[0], y, at[1]]}>
+      {[[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]].map(([lx, lz]) => (
+        <Box key={`${lx}${lz}`} pos={[lx, 0.1, lz]} size={[0.03, 0.2, 0.03]} color={C.ink} edges={0} shadow={false} />
+      ))}
+      <mesh position={[0, 0.39, 0]} castShadow>
+        <cylinderGeometry args={[0.22, 0.22, 0.38, 20]} />
+        <meshStandardMaterial color={C.timber} roughness={1} />
+        <Hairline opacity={0.3} />
+      </mesh>
+      {[0.28, 0.46].map((h) => (
+        <mesh key={h} position={[0, h, 0]}>
+          <cylinderGeometry args={[0.225, 0.225, 0.012, 20]} />
+          <meshBasicMaterial color={C.ink} transparent opacity={0.45} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.65, 0]} castShadow>
+        <coneGeometry args={[0.24, 0.15, 20]} />
+        <meshStandardMaterial color={C.roof} roughness={0.9} />
+      </mesh>
+    </group>
+  )
+}
+
+function Rooftop({ b, y }: { b: Building; y: number }) {
+  const w = b.x[1] - b.x[0]
+  const d = b.z[1] - b.z[0]
+  return (
+    <group>
+      {b.tank && <WaterTank at={[b.x[0] + Math.min(0.7, w * 0.3), b.z[0] + Math.min(0.7, d * 0.3)]} y={y} />}
+      {b.hvac && (
+        <>
+          <Box pos={[b.x[1] - 0.45, y + 0.1, b.z[0] + 0.45]} size={[0.5, 0.2, 0.34]} color={C.buildings[1]} edges={0.3} />
+          <Box pos={[b.x[1] - 0.95, y + 0.07, b.z[0] + 0.4]} size={[0.26, 0.14, 0.26]} color={C.buildings[0]} edges={0.3} />
+        </>
+      )}
+    </group>
+  )
+}
 
 function Buildings() {
   return (
     <group>
       {BUILDINGS.map((b, i) => {
+        const cx = (b.x[0] + b.x[1]) / 2
+        const cz = (b.z[0] + b.z[1]) / 2
         const w = b.x[1] - b.x[0]
         const d = b.z[1] - b.z[0]
+        // Tall blocks step back above the street wall, as the 1916 zoning code made them.
+        const base = b.setback ? b.h * 0.62 : b.h
+        const inset = 0.32
+        const tx: [number, number] = [b.x[0] + inset, b.x[1] - inset]
+        const tz: [number, number] = [b.z[0] + inset, b.z[1] - inset]
+        const roofY = H_WALK + b.h + (b.h > 2 ? 0.12 : 0)
         return (
           <group key={i}>
-            <Box pos={[(b.x[0] + b.x[1]) / 2, H_WALK + b.h / 2, (b.z[0] + b.z[1]) / 2]} size={[w, b.h, d]} color={C.buildings[b.c]} edges={0.3} />
-            {/* Cornice line: a hint of floors without texture noise. */}
-            {b.h > 2 && <Box pos={[(b.x[0] + b.x[1]) / 2, H_WALK + b.h + 0.06, (b.z[0] + b.z[1]) / 2]} size={[w + 0.12, 0.12, d + 0.12]} color={C.buildings[Math.min(3, b.c + 1)]} edges={0.22} />}
+            <Box pos={[cx, H_WALK + base / 2, cz]} size={[w, base, d]} color={C.buildings[b.c]} edges={0.3} />
+            <FacadeGrid x={b.x} z={b.z} y0={H_WALK + (b.shop ? SHOPFRONT : 0)} y1={H_WALK + base} />
+            {b.shop && <Shopfront x={b.x} z={b.z} awning={b.awning ?? false} />}
+            {b.setback && (
+              <>
+                <Box pos={[cx, H_WALK + base + 0.04, cz]} size={[w + 0.08, 0.08, d + 0.08]} color={C.buildings[Math.min(3, b.c + 1)]} edges={0.22} />
+                <Box pos={[cx, H_WALK + (base + b.h) / 2, cz]} size={[w - inset * 2, b.h - base, d - inset * 2]} color={C.buildings[b.c]} edges={0.3} />
+                <FacadeGrid x={tx} z={tz} y0={H_WALK + base} y1={H_WALK + b.h} />
+              </>
+            )}
+            {/* Cornice line on the top of each mid-rise and tower. */}
+            {b.h > 2 && (
+              <Box
+                pos={[cx, H_WALK + b.h + 0.06, cz]}
+                size={b.setback ? [w - inset * 2 + 0.1, 0.12, d - inset * 2 + 0.1] : [w + 0.12, 0.12, d + 0.12]}
+                color={C.buildings[Math.min(3, b.c + 1)]}
+                edges={0.22}
+              />
+            )}
+            <Rooftop b={b.setback ? { ...b, x: tx, z: tz } : b} y={roofY} />
           </group>
         )
       })}
+    </group>
+  )
+}
+
+/* ------------------------------------------------------------------ street furniture */
+
+/** Low-poly street tree in a square tree pit. Kept to the avenue so it never hides a route. */
+function Tree({ at, s = 1 }: { at: P2; s?: number }) {
+  return (
+    <group position={[at[0], H_WALK, at[1]]} scale={s}>
+      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.36, 0.36]} />
+        <meshBasicMaterial color={C.pit} />
+      </mesh>
+      <Box pos={[0, 0.22, 0]} size={[0.05, 0.44, 0.05]} color={C.trunk} edges={0} />
+      <mesh position={[0, 0.66, 0]} castShadow>
+        <icosahedronGeometry args={[0.3, 0]} />
+        <meshStandardMaterial color={C.leaf} roughness={1} flatShading />
+      </mesh>
+      <mesh position={[0.08, 0.86, -0.04]} castShadow>
+        <icosahedronGeometry args={[0.2, 0]} />
+        <meshStandardMaterial color={C.leafLight} roughness={1} flatShading />
+      </mesh>
+    </group>
+  )
+}
+
+/** Cobra-head street light, arm reaching over the roadway. */
+function Lamp({ at, toward }: { at: P2; toward: 'x+' | 'x-' }) {
+  const s = toward === 'x+' ? 1 : -1
+  return (
+    <group position={[at[0], H_WALK, at[1]]}>
+      <Box pos={[0, 0.6, 0]} size={[0.035, 1.2, 0.035]} color={C.ink} edges={0} />
+      <Box pos={[s * 0.2, 1.18, 0]} size={[0.4, 0.025, 0.025]} color={C.ink} edges={0} shadow={false} />
+      <Box pos={[s * 0.42, 1.16, 0]} size={[0.14, 0.04, 0.07]} color={C.ink} edges={0} shadow={false} />
+    </group>
+  )
+}
+
+/** Parked car: body, cabin and glass, oriented along the avenue. */
+function Car({ at, color }: { at: P2; color: string }) {
+  return (
+    <group position={[at[0], 0, at[1]]}>
+      <Box pos={[0, 0.06, 0]} size={[0.5, 0.06, 1.0]} color={C.asphaltSide} edges={0} />
+      <Box pos={[0, 0.17, 0]} size={[0.52, 0.17, 1.04]} color={color} edges={0.35} />
+      <Box pos={[0, 0.33, 0.04]} size={[0.44, 0.15, 0.56]} color={C.glass} edges={0.35} />
+    </group>
+  )
+}
+
+function StreetFurniture() {
+  const trees: [P2, number][] = [
+    [[-2.3, -4.0], 1], [[-2.3, -5.9], 1.1], [[-2.3, -7.8], 0.95],
+    [[2.3, -4.6], 1.05], [[2.3, -6.6], 0.9], [[2.3, -8.3], 1],
+    [[-2.3, 4.0], 0.9], [[-2.3, 6.0], 1.05], [[-2.3, 7.9], 1],
+    [[2.3, 4.6], 1], [[2.3, 6.8], 0.95],
+    [[7.2, 2.05], 0.9], [[8.4, 2.05], 1],
+  ]
+  return (
+    <group>
+      {trees.map(([p, s]) => <Tree key={`${p[0]}${p[1]}`} at={p} s={s} />)}
+      <Lamp at={[-2.65, -2.3]} toward="x+" />
+      <Lamp at={[-2.65, 2.3]} toward="x+" />
+      <Lamp at={[2.65, 2.3]} toward="x-" />
+      <Car at={[-1.3, -5.0]} color={C.buildings[3]} />
+      <Car at={[-1.3, -6.5]} color={C.carDark} />
+      <Car at={[1.3, -7.4]} color={C.buildings[1]} />
+      <Car at={[-1.3, 5.4]} color={C.carDark} />
+      <Car at={[1.3, 4.8]} color={C.buildings[2]} />
+      <Car at={[1.3, 6.4]} color={C.buildings[0]} />
+      {/* Stop bars a step back from each crosswalk. */}
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <mesh position={[s * -0.85, 0.007, s * -2.65]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[1.5, 0.08]} />
+            <meshBasicMaterial color={C.bars} />
+          </mesh>
+          <mesh position={[s * 3.0, 0.007, s * -0.65]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.08, 1.15]} />
+            <meshBasicMaterial color={C.bars} />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }
@@ -265,6 +493,7 @@ function City({ mode }: { mode: HeroRouteMode }) {
       <CurbRamp at={[5.2, ST + 0.25]} facing="z-" tone={C.ok} />
       <CurbRamp at={[5.2, -ST - 0.25]} facing="z+" tone={C.ok} />
       <Buildings />
+      <StreetFurniture />
       <SubwayEntrance outage />
       <Cones at={[2.25, 2.1]} />
     </group>
@@ -525,17 +754,27 @@ export default function HeroCityScene({ mode, running }: { mode: HeroRouteMode; 
 
       <EndMarker at={STANDARD_PTS[0]} letter="A" />
       <EndMarker at={STANDARD_PTS[STANDARD_PTS.length - 1]} letter="B" />
+      <Pins mode={mode} />
+    </Canvas>
+  )
+}
+
+/** Labels are fixed-size HTML, so on a phone-width canvas they open toward the centre to stay inside it. */
+function Pins({ mode }: { mode: HeroRouteMode }) {
+  const narrow = useThree((s) => s.size.width) < 480
+  return (
+    <>
       <Pin
         at={[3.0, -2.0]}
-        lift={74}
+        lift={112}
         tone="signal"
-        align="left"
+        align={narrow ? 'right' : 'center'}
         title="Elevator Outage · 14th St"
         meta="EL204 · reported 3 h ago · 4 confirmations"
         badge={mode === 'standard' ? 'Blocks route' : 'Avoided'}
       />
-      <Pin at={[5.2, 1.65]} lift={30} tone="ok" align="left" title="Ramp Verified · Broadway" meta="Checked 52 min ago · slope 1:14" />
+      <Pin at={[5.2, 1.65]} lift={30} tone="ok" align={narrow ? 'right' : 'left'} title="Ramp Verified · Broadway" meta="Checked 52 min ago · slope 1:14" />
       <Pin at={[2.25, 2.2]} lift={44} tone="warn" align="right" title="Curb Cut Under Repair" meta="DOT crew on site · est. 2 days" />
-    </Canvas>
+    </>
   )
 }

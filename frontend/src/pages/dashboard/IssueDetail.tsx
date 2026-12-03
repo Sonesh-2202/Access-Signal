@@ -4,7 +4,7 @@ import { IssueStatusBadge, SeverityMark } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
 import { ConfidenceBreakdownView } from '@/components/common/Confidence'
 import { Field, Select, Textarea } from '@/components/common/Field'
-import { Icon } from '@/components/common/Icon'
+import { PhotoSourceButtons } from '@/components/common/PhotoSourceButtons'
 import { Skeleton } from '@/components/common/Skeleton'
 import { Container, ErrorNote } from '@/components/layout/Layout'
 import { CategoryGlyph, ReportRow } from '@/components/reports/ReportRow'
@@ -232,10 +232,9 @@ function UpdateForm({ issue, assignees, onSaved }: { issue: IssueDetail; assigne
                 <button type="button" className="min-h-touch text-sm underline" onClick={() => setPhoto(null)}>Remove</button>
               </div>
             ) : (
-              <label className="mt-0.5 inline-flex min-h-touch cursor-pointer items-center gap-1 rounded-sm border border-hair px-2 text-sm hover:border-rule has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal">
-                <Icon name="upload" size={16} /> Choose photo
-                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => pickPhoto(e.target.files?.[0])} />
-              </label>
+              <div className="mt-0.5 flex flex-wrap gap-1">
+                <PhotoSourceButtons variant="inline" onFiles={(files) => pickPhoto(files?.[0])} />
+              </div>
             )}
           </div>
         </div>

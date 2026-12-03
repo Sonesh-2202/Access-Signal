@@ -36,7 +36,7 @@ Based on the comprehensive project brief:
 | Backend | FastAPI + Pydantic | High performance, automatic OpenAPI docs, async support |
 | Database | PostgreSQL + PostGIS | Industry standard for geospatial data |
 | Auth | JWT + bcrypt | Simple local auth, no external dependencies |
-| AI | Cloud OpenAI-compatible APIs (Gemini, Groq, Nebius) | Bring-your-own-key or server keys; keyword rules when no key answers. Local models were dropped |
+| AI | Nebius Token Factory (OpenAI-compatible), MiniMax by default | Server key only; keyword rules when no key answers. Local models were dropped |
 | Routing | Custom graph + OSM data | Transparent algorithm, accessibility-weighted edges |
 | File Storage | Local filesystem with abstraction | Zero-cost, configurable for S3 later |
 
@@ -91,7 +91,7 @@ Based on the comprehensive project brief:
   |  |        |                                                    |       |   |
   |  |        v                                                    |       |   |
   |  |  +--------------------------------------------+            |       |   |
-  |  |  |  Cloud AI APIs (Gemini, Groq, Nebius)      |            |       |   |
+  |  |  |  Nebius Token Factory (MiniMax)           |            |       |   |
   |  |  |  bring-your-own-key or server keys         |            |       |   |
   |  |  +--------------------------------------------+            |       |   |
   |  +----------------------------------------------------------------+       |   |
@@ -276,7 +276,7 @@ Based on the comprehensive project brief:
 - Create nearby reports endpoint using PostGIS
 
 #### Task 7: AI Classification Service
-- Create OpenAI-compatible clients for Gemini, Groq and Nebius, with keyword rules as the last tier
+- Create an OpenAI-compatible client for Nebius Token Factory, with keyword rules as the last tier
 - Build prompt templates for accessibility classification
 - Implement image analysis for photo evidence
 - Create text classification for descriptions
@@ -571,7 +571,7 @@ accesssignal/
 
 ## Key Design Decisions
 
-1. **One cloud client**: Gemini, Groq and Nebius share one OpenAI-compatible client, prompt, schema and parser, so switching providers is a configuration change.
+1. **One cloud client**: Nebius uses an OpenAI-compatible client with one prompt, schema and parser, so switching models is a configuration change.
 
 2. **Configurable Tile Source**: Default to OSM.org tiles for simplicity, but fully configurable via environment variable to support self-hosted tile servers.
 
@@ -597,7 +597,7 @@ ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 REFRESH_TOKEN_EXPIRE_DAYS=7
 
-# AI (cloud; keys from GEMINI_API_KEY, GROQ_API_KEY, NEBIUS_API_KEY)
+# AI (cloud; key from NEBIUS_API_KEY)
 AI_PROVIDER=cloud
 AI_FALLBACK_ENABLED=true
 

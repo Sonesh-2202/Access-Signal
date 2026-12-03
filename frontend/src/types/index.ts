@@ -47,12 +47,12 @@ export interface Classification {
   source: AISource
   model: string | null
   images_reviewed?: boolean
-  /** Why a higher tier didn't answer, e.g. "Gemini quota or rate limit reached". */
+  /** Why a higher tier didn't answer, e.g. "Nebius quota or rate limit reached". */
   fallback_reason?: string | null
 }
 
-export type AISource = 'gemini' | 'groq' | 'nebius' | 'heuristic'
-export type CloudProvider = 'gemini' | 'groq' | 'nebius'
+export type AISource = 'nebius' | 'heuristic'
+export type CloudProvider = 'nebius'
 
 export interface AITier {
   provider: AISource

@@ -8,7 +8,7 @@ Browser (React 18 + Vite)
                                                          ▼
 FastAPI (backend/app)
   ├─ api/routes        auth · reports · evidence · places · routing · issues · analytics · alerts · rides · meta
-  ├─ services/ai       cloud provider chain (Nebius; Gemini and Groq code kept but not configured) + keyword fallback; classification, translation and route descriptions only. tiers.py is shared access to the cloud tiers
+  ├─ services/ai       cloud tier (Nebius Token Factory, MiniMax by default) + keyword fallback; classification, translation and route descriptions only. tiers.py is shared access to the cloud tiers
   ├─ services/intelligence   duplicates · confidence · hotspots (DBSCAN)
   ├─ services/routing  NetworkX graph in memory, per-profile costs, live barriers
   ├─ services/places   OSM-derived profiles enriched by reports

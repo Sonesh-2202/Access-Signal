@@ -10,8 +10,6 @@ from pydantic import ValidationError
 from app.core.config import Settings, get_settings
 from app.services.ai.classifier import ProviderChain, build_chain, log_startup_status
 from app.services.ai.providers import (
-    GeminiProvider,
-    GroqProvider,
     ImageInput,
     NebiusProvider,
     ProviderError,
@@ -51,22 +49,24 @@ def test_local_ai_settings_are_gone():
 
 def test_chain_selection_by_ai_provider():
     names = lambda s: [p.name for p in build_chain(s).providers]  # noqa: E731
-    assert names(Settings(ai_provider="none", gemini_api_key=KEY)) == []  # none means no cloud calls
+    assert names(Settings(ai_provider="none", nebius_api_key=KEY)) == []  # none means no cloud calls
     assert names(Settings(ai_provider="cloud")) == []  # no keys, keyword rules only
     assert names(Settings(ai_provider="cloud", nebius_api_key=KEY)) == ["nebius"]  # the default order
-    assert names(Settings(ai_provider="cloud", gemini_api_key=KEY, groq_api_key=KEY,
-                          ai_cloud_order="gemini,groq")) == ["gemini", "groq"]
-    # Nebius is never picked unless its key is set, and the order is configurable.
-    assert names(Settings(ai_provider="cloud", gemini_api_key=KEY, nebius_api_key=KEY,
-                          ai_cloud_order="nebius,gemini")) == ["nebius", "gemini"]
+    # Nebius is the only cloud tier; other provider names are rejected at startup.
+    with pytest.raises(ValidationError):
+        Settings(ai_cloud_order="other,nebius")
+
+
+def test_default_model_is_minimax():
+    assert Settings(_env_file=None).nebius_model == "MiniMaxAI/MiniMax-M3.1-Flash"
 
 
 def test_cloud_status_needs_no_network_and_hides_key():
-    p = GeminiProvider("https://example.invalid/v1", "gemini-x", api_key=KEY)
+    p = NebiusProvider("https://example.invalid/v1", "nebius-x", api_key=KEY)
     st = p.status()
-    assert st["available"] is True and st["provider"] == "gemini"
+    assert st["available"] is True and st["provider"] == "nebius"
     assert KEY not in repr(p) and KEY not in str(st)
-    assert GeminiProvider("https://example.invalid/v1", "gemini-x").status()["available"] is False
+    assert NebiusProvider("https://example.invalid/v1", "nebius-x").status()["available"] is False
 
 
 def test_startup_log_names_the_missing_key(monkeypatch, caplog, fresh_chain):
@@ -84,21 +84,20 @@ def test_parse_strips_thinking_blocks():
     raw = ('<|channel>thought maybe {"category": "nope"} <channel|>'
            '{"category":"ramp","subcategory":"blocked_ramp","severity":0.8,"summary":"s",'
            '"detected_features":[],"confidence":0.7}')
-    c = parse_classification(raw, source="gemini", model="gemini-x", used_images=False)
-    assert (c.category, c.subcategory, c.source) == ("ramp", "blocked_ramp", "gemini")
+    c = parse_classification(raw, source="nebius", model="nebius-x", used_images=False)
+    assert (c.category, c.subcategory, c.source) == ("ramp", "blocked_ramp", "nebius")
 
 
 def test_parse_reassigns_subcategory_to_its_real_parent():
     raw = '{"category":"sidewalk","subcategory":"blocked_ramp","severity":2,"summary":"","confidence":0.5}'
-    c = parse_classification(raw, source="gemini", model="m", used_images=False)
+    c = parse_classification(raw, source="nebius", model="m", used_images=False)
     assert c.category == "ramp" and c.severity == 1.0
 
 
 def test_every_cloud_provider_sends_the_same_prompt_and_schema(fake):
     bodies = []
-    for p in (GeminiProvider(fake.base, "gemini-x", api_key=KEY),
-              GroqProvider(fake.base, "groq-x", api_key=KEY),
-              NebiusProvider(fake.base, "nebius-x", api_key=KEY)):
+    for p in (NebiusProvider(fake.base, "nebius-x", api_key=KEY),
+              NebiusProvider(fake.base, "nebius-y", api_key=KEY, vision=True)):
         c = p.classify("Truck on the ramp", [])
         assert c.source == p.name and c.subcategory == "blocked_ramp"
         bodies.append(fake.chat_calls()[-1]["body"])
@@ -111,17 +110,17 @@ def test_every_cloud_provider_sends_the_same_prompt_and_schema(fake):
 
 # ------------------------------------------------------------------ cloud providers
 
-def test_gemini_sends_bearer_key_and_photos(fake):
-    c = GeminiProvider(fake.base, "gemini-3.5-flash-lite", api_key=KEY).classify("Ramp", [JPEG])
+def test_nebius_vision_sends_bearer_key_and_photos(fake):
+    c = NebiusProvider(fake.base, "nebius-vl", api_key=KEY, vision=True).classify("Ramp", [JPEG])
     call = fake.chat_calls()[-1]
     assert call["auth"] == f"Bearer {KEY}"
     assert KEY not in call["path"]  # key never in the URL
-    assert has_image(call["body"]) and c.images_reviewed and c.source == "gemini"
+    assert has_image(call["body"]) and c.images_reviewed and c.source == "nebius"
 
 
 def test_vision_rejection_is_logged_once_then_text_only(fake, caplog):
     fake.reject_images = True
-    p = GeminiProvider(fake.base, "gemini-x", api_key=KEY)
+    p = NebiusProvider(fake.base, "nebius-x", api_key=KEY, vision=True)
     with caplog.at_level(logging.WARNING, logger="app.services.ai"):
         first = p.classify("Truck on the ramp", [JPEG])
         n_after_first = len(fake.chat_calls())
@@ -136,7 +135,7 @@ def test_vision_rejection_is_logged_once_then_text_only(fake, caplog):
 
 
 def test_vision_accepted_marks_images_reviewed(fake):
-    p = GeminiProvider(fake.base, "gemini-x", api_key=KEY)
+    p = NebiusProvider(fake.base, "nebius-x", api_key=KEY, vision=True)
     c = p.classify("Look at this", [JPEG])
     assert c.images_reviewed is True and p.vision is True
     content = fake.chat_calls()[-1]["body"]["messages"][1]["content"]
@@ -146,25 +145,25 @@ def test_vision_accepted_marks_images_reviewed(fake):
 def test_empty_answer_from_a_thinking_model_is_explained(fake):
     fake.reply = ""
     with pytest.raises(ProviderError, match="empty answer"):
-        GeminiProvider(fake.base, "gemini-x", api_key=KEY).classify("Ramp blocked", [])
+        NebiusProvider(fake.base, "nebius-x", api_key=KEY).classify("Ramp blocked", [])
 
 
 def test_schema_rejection_retries_without_schema(fake):
     fake.reject_schema = True
-    c = GroqProvider(fake.base, "groq-x", api_key=KEY).classify("Ramp blocked", [])
+    c = NebiusProvider(fake.base, "nebius-x", api_key=KEY).classify("Ramp blocked", [])
     assert c.subcategory == "blocked_ramp"
     assert "response_format" not in fake.chat_calls()[-1]["body"]
 
 
-def test_groq_never_sends_photos(fake):
-    chain = ProviderChain([GroqProvider(fake.base, "openai/gpt-oss-20b", api_key=KEY)])
+def test_text_model_never_sends_photos(fake):
+    chain = ProviderChain([NebiusProvider(fake.base, "MiniMaxAI/MiniMax-M3.1-Flash", api_key=KEY)])
     c = chain.classify("Ramp blocked by a truck", [JPEG])
-    assert c.source == "groq" and not has_image(fake.chat_calls()[-1]["body"])
+    assert c.source == "nebius" and not has_image(fake.chat_calls()[-1]["body"])
     assert "text only" in (c.fallback_reason or "")
 
 
 def test_bad_key_and_quota_stop_retrying(fake):
-    p = GeminiProvider(fake.base, "g", api_key=KEY)
+    p = NebiusProvider(fake.base, "n", api_key=KEY, vision=True)
     fake.status = 401
     with pytest.raises(ProviderError, match="rejected the API key"):
         p.classify("x", [JPEG])
@@ -176,25 +175,26 @@ def test_bad_key_and_quota_stop_retrying(fake):
 
 def test_chain_falls_through_tiers_and_says_why(fake, fake2):
     fake.status = 429
-    chain = ProviderChain([GeminiProvider(fake.base, "g", api_key=KEY), GroqProvider(fake2.base, "q", api_key=KEY)])
+    # Two Nebius tiers (for example two models): the second answers when the first is over quota.
+    chain = ProviderChain([NebiusProvider(fake.base, "first", api_key=KEY), NebiusProvider(fake2.base, "second", api_key=KEY)])
     c = chain.classify("Ramp blocked", [])
-    assert c.source == "groq" and "Gemini quota" in c.fallback_reason
+    assert c.source == "nebius" and c.model == "second" and "Nebius quota" in c.fallback_reason
     fake2.status = 500
     c = chain.classify("Delivery truck parked on the ramp", [])
     assert c.source == "heuristic" and c.category == "ramp"
-    assert "Gemini" in c.fallback_reason and "Groq" in c.fallback_reason
+    assert c.fallback_reason.count("Nebius") >= 2
 
 
 def test_keyword_rules_are_labelled_heuristic_when_no_cloud_tier_answers(fake):
     fake.status = 500
-    chain = ProviderChain([GeminiProvider(fake.base, "g", api_key=KEY)])
+    chain = ProviderChain([NebiusProvider(fake.base, "n", api_key=KEY)])
     c = chain.classify("Ramp blocked by a delivery truck", [])
     assert c.source == "heuristic" and c.model is None
 
 
 def test_fallback_disabled_raises_when_every_tier_fails(fake):
     fake.status = 500
-    chain = ProviderChain([GeminiProvider(fake.base, "g", api_key=KEY)], fallback_enabled=False)
+    chain = ProviderChain([NebiusProvider(fake.base, "n", api_key=KEY)], fallback_enabled=False)
     with pytest.raises(RuntimeError):
         chain.classify("x", [])
     # AI_PROVIDER=none: keyword rules are the chosen tier, not a fallback.

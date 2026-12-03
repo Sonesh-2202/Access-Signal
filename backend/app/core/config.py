@@ -13,7 +13,7 @@ REPO_DIR = BACKEND_DIR.parent
 DEV_SECRET = "dev-only-secret-change-me"
 
 AIProviderName = Literal["cloud", "none"]
-CloudProviderName = Literal["gemini", "groq", "nebius"]
+CloudProviderName = Literal["nebius"]
 
 
 class Settings(BaseSettings):
@@ -53,15 +53,9 @@ class Settings(BaseSettings):
     ai_fallback_enabled: bool = True
     ai_timeout_seconds: float = 45.0
     ai_cloud_order: Annotated[list[CloudProviderName], NoDecode] = ["nebius"]
-    gemini_api_key: str | None = None
-    gemini_api_base: str = "https://generativelanguage.googleapis.com/v1beta/openai"
-    gemini_model: str = "gemini-3.5-flash-lite"
-    groq_api_key: str | None = None
-    groq_api_base: str = "https://api.groq.com/openai/v1"
-    groq_model: str = "openai/gpt-oss-20b"
     nebius_api_key: str | None = None
     nebius_api_base: str = "https://api.tokenfactory.nebius.com/v1"
-    nebius_model: str = "Qwen/Qwen3-30B-A3B-Instruct-2507"  # see app/services/ai/nebius_models.py
+    nebius_model: str = "MiniMaxAI/MiniMax-M3.1-Flash"  # see app/services/ai/nebius_models.py
     nebius_vision: bool = False
     classify_rate_limit_per_minute: int = 20
     classify_max_body_bytes: int = 16_384

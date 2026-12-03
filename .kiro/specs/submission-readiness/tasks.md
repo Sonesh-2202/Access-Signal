@@ -1,0 +1,22 @@
+# Implementation plan: submission readiness
+
+- [x] 1. Judge account created on startup; seed personas cannot sign in
+  - `app/services/accounts.py`, lifespan hook in `app/main.py`, seed script uses `NO_LOGIN`
+  - `tests/test_accounts.py`
+  - _Requirements: 1.1, 1.2, 1.3, 1.5_
+- [x] 2. Sign-in page shows the judge credentials with a fill-in button
+  - _Requirements: 1.4_
+- [x] 3. Drop the `three-vendor` manual chunk and lazy-load the offline dataset
+  - _Requirements: 2.1, 2.2, 2.3_
+- [x] 4. Remove Gemini and Groq from code, tests and docs; MiniMax default on Nebius
+  - _Requirements: 3.1, 3.2, 3.3_
+- [x] 5. Repair double-encoded text in the report form and scan every tracked file
+  - _Requirements: 4.1_
+- [x] 6. Browser sweep for console errors on public and signed-in pages
+  - _Requirements: 4.2_
+- [x] 7. Hero scene detail: facades, shopfronts, setbacks, rooftops, street furniture
+  - _Requirements: 5.1, 5.2, 5.4_
+- [x] 8. Keep hero labels inside the canvas at phone width
+  - _Requirements: 5.3_
+- [x] 9. Docs: README screenshots and judge sign-in, DEPLOYMENT, PROJECT_STATUS, `.env.example`
+  - _Requirements: 1.4, 3.1_

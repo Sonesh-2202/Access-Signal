@@ -22,8 +22,8 @@ beforeEach(() => {
     original: SPANISH,
     translation: 'The entrance ramp is blocked by a truck.',
     target: 'en',
-    source: 'gemini',
-    model: 'gemini-test',
+    source: 'nebius',
+    model: 'minimax-test',
     label: 'AI translation. Review it before you file. Your original text is kept with the report.',
   })
   setPreferredLanguage(null)
@@ -73,8 +73,8 @@ describe('translation for review', () => {
     expect(onUse).toHaveBeenCalledWith('The entrance ramp is blocked by a delivery truck.', {
       language: 'es',
       original: SPANISH,
-      source: 'gemini',
-      model: 'gemini-test',
+      source: 'nebius',
+      model: 'minimax-test',
       reviewed: true,
     })
   })

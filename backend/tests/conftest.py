@@ -10,7 +10,7 @@ os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "1000"
 os.environ["SECRET_KEY"] = "test-secret-key-with-enough-length-a1b2"
 os.environ["AI_PROVIDER"] = "cloud"  # no server keys are set below, so tests start on keyword rules
 os.environ["CORS_ORIGINS"] = "http://localhost:5173,https://demo-owner.github.io/"
-for _var in ("GEMINI_API_KEY", "GROQ_API_KEY", "NEBIUS_API_KEY", "STORAGE_BACKEND", "ENVIRONMENT"):
+for _var in ("NEBIUS_API_KEY", "STORAGE_BACKEND", "ENVIRONMENT"):
     os.environ.pop(_var, None)
 
 from app.core.config import Settings  # noqa: E402

@@ -48,7 +48,6 @@ function Hero() {
     <section className="overflow-hidden border-b border-hair" aria-labelledby="hero-title">
       <Container className="grid items-center gap-6 pb-8 pt-6 lg:grid-cols-12 lg:gap-4 lg:pb-10 lg:pt-10">
         <div className="lg:col-span-6">
-          <p className="meta">Midtown &amp; Lower Manhattan · live conditions</p>
           <h1 id="hero-title" className="mt-2 text-4xl leading-[1.08] tracking-[-0.025em] sm:text-5xl">
             Know which ramps, elevators and curb cuts are working <em className="font-normal">before</em> you leave.
           </h1>
@@ -450,33 +449,92 @@ function EvidencePhoto({ fixed, when }: { fixed: boolean; when: string }) {
     <figure className="border border-hair bg-paper-raised p-1">
       <div className="relative">
         <svg viewBox="0 0 400 300" className="block w-full" role="img" aria-label={fixed ? 'Photo of the corner with the curb ramp restored and clear' : 'Photo of the corner with a steel plate covering the curb ramp'}>
+          <defs>
+            <linearGradient id="ev-road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#3B3936" />
+              <stop offset="1" stopColor="#2E2C2A" />
+            </linearGradient>
+            <linearGradient id="ev-walk" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#E0DAD0" />
+              <stop offset="1" stopColor="#E8E3DB" />
+            </linearGradient>
+            <pattern id="ev-dots" width="7" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="3.5" cy="3" r="1.3" fill="#B89A5E" />
+            </pattern>
+          </defs>
           <rect width="400" height="300" fill="#EFECE6" />
-          {/* building wall and windows */}
+          {/* Brick facade: storefront bay, lintels and a shuttered door. */}
           <rect x="0" y="0" width="400" height="118" fill="#E2DCD1" />
-          {[24, 104, 184, 264, 344].map((x) => (
-            <rect key={x} x={x} y="22" width="40" height="60" fill="#CFC8BC" stroke="#1A1917" strokeOpacity="0.15" />
+          {[14, 28, 42, 56, 70, 84, 98].map((y) => (
+            <line key={y} x1="0" y1={y} x2="400" y2={y} stroke="#1A1917" strokeOpacity="0.05" />
           ))}
-          {/* sidewalk */}
-          <path d="M0 118 H400 V196 H0Z" fill="#E5E0D8" />
+          {[24, 104, 264, 344].map((x) => (
+            <g key={x}>
+              <rect x={x - 3} y="18" width="46" height="5" fill="#D2CABD" />
+              <rect x={x} y="23" width="40" height="56" fill="#C9CCC6" stroke="#1A1917" strokeOpacity="0.2" />
+              <line x1={x + 20} y1="23" x2={x + 20} y2="79" stroke="#1A1917" strokeOpacity="0.18" />
+              <line x1={x} y1="50" x2={x + 40} y2="50" stroke="#1A1917" strokeOpacity="0.18" />
+              <rect x={x - 2} y="79" width="44" height="4" fill="#D2CABD" />
+            </g>
+          ))}
+          <rect x="172" y="30" width="56" height="88" fill="#9C9790" />
+          {[38, 46, 54, 62, 70, 78, 86, 94, 102, 110].map((y) => (
+            <line key={y} x1="172" y1={y} x2="228" y2={y} stroke="#1A1917" strokeOpacity="0.18" />
+          ))}
+          <rect x="166" y="24" width="68" height="6" fill="#A9583F" />
+          <rect x="0" y="112" width="400" height="6" fill="#CFC8BC" />
+          {/* Sidewalk flags with expansion joints. */}
+          <path d="M0 118 H400 V196 H0Z" fill="url(#ev-walk)" />
           {[60, 150, 240, 330].map((x) => (
             <line key={x} x1={x} y1="118" x2={x - 30} y2="196" stroke="#1A1917" strokeOpacity="0.12" />
           ))}
-          {/* curb and road */}
+          <line x1="0" y1="156" x2="400" y2="156" stroke="#1A1917" strokeOpacity="0.07" />
+          {/* Hydrant and a pedestrian signal pole: scale cues a real photo would have. */}
+          <g transform="translate(330 150)">
+            <rect x="-9" y="36" width="18" height="6" rx="1" fill="#7A3A2A" />
+            <rect x="-7" y="6" width="14" height="32" rx="3" fill="#A9583F" />
+            <rect x="-11" y="16" width="22" height="6" rx="2" fill="#8F4A35" />
+            <ellipse cx="0" cy="6" rx="8" ry="4" fill="#8F4A35" />
+          </g>
+          <g>
+            <rect x="58" y="44" width="5" height="150" fill="#3A3835" />
+            <rect x="48" y="52" width="25" height="22" rx="2" fill="#2A2826" />
+            <rect x="53" y="57" width="15" height="12" rx="1" fill="#D97706" opacity="0.85" />
+            <ellipse cx="60.5" cy="195" rx="12" ry="3" fill="#1A1917" opacity="0.12" />
+          </g>
+          {/* Curb face and road. */}
           <path d="M0 196 H400 V206 H0Z" fill="#CFC8BC" />
-          <path d="M0 206 H400 V300 H0Z" fill="#3B3936" />
-          {[30, 90, 150, 210, 270, 330].map((x) => (
-            <rect key={x} x={x} y="236" width="34" height="64" fill="#F1EEE8" opacity="0.85" />
-          ))}
-          {/* curb ramp */}
+          <path d="M0 206 H400 V300 H0Z" fill="url(#ev-road)" />
+          <path d="M0 206 H400 V210 H0Z" fill="#1A1917" opacity="0.18" />
+          {/* Crosswalk in perspective: bars widen toward the camera. */}
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const t = 30 + i * 60
+            return <path key={i} d={`M${t + 2} 236 L${t + 32} 236 L${t + 36 + (i - 2.5) * 3} 300 L${t - 2 + (i - 2.5) * 3} 300 Z`} fill="#F1EEE8" opacity="0.85" />
+          })}
+          <rect x="0" y="222" width="400" height="5" fill="#F1EEE8" opacity="0.7" />
+          {/* Curb ramp with flared sides and a truncated-dome warning pad. */}
           <path d="M150 166 L250 166 L270 206 L130 206 Z" fill="#D6CFC4" stroke="#1A1917" strokeOpacity="0.25" />
-          <rect x="140" y="196" width="120" height="10" fill="#D9CBA9" />
+          <path d="M150 166 L130 206 L112 206 L140 166Z M250 166 L270 206 L288 206 L260 166Z" fill="#DCD5CA" stroke="#1A1917" strokeOpacity="0.15" />
+          <rect x="140" y="194" width="120" height="12" fill="#D9CBA9" />
+          <rect x="140" y="194" width="120" height="12" fill="url(#ev-dots)" opacity="0.55" />
           {!fixed && (
             <g>
+              {/* Soft shadow, then a steel trench plate with weld seam, bolts and a warning sign. */}
+              <path d="M120 214 L290 212 L296 220 L112 222 Z" fill="#1A1917" opacity="0.22" />
               <path d="M128 162 L272 160 L286 210 L116 212 Z" fill="#6E6A63" stroke="#1A1917" strokeOpacity="0.5" />
+              <path d="M128 162 L272 160 L286 210 L116 212 Z" fill="none" stroke="#F8F6F1" strokeOpacity="0.18" strokeWidth="1" transform="translate(0 1.5)" />
+              {[178, 214, 250].map((x) => (
+                <line key={x} x1={x - 4} y1="162" x2={x + 4} y2="210" stroke="#1A1917" strokeOpacity="0.12" />
+              ))}
               {[[140, 168], [262, 167], [130, 204], [272, 203]].map(([x, y]) => (
                 <circle key={`${x}${y}`} cx={x} cy={y} r="2.5" fill="#4A4743" />
               ))}
               <path d="M116 212 L286 210 L286 216 L116 218 Z" fill="#4A4743" />
+              <g transform="translate(290 150)">
+                <rect x="-1.5" y="0" width="3" height="46" fill="#3A3835" />
+                <path d="M0 -18 L16 0 L0 18 L-16 0Z" fill="#D97706" stroke="#1A1917" strokeOpacity="0.4" />
+                <path d="M0 -8 V3 M0 7 V8" stroke="#1A1917" strokeWidth="2.5" strokeLinecap="round" />
+              </g>
             </g>
           )}
           {/* the model's bounding box */}

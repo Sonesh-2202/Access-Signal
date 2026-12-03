@@ -15,14 +15,14 @@ Community-reported accessibility conditions for Midtown and Lower Manhattan, che
 ![MapLibre](https://img.shields.io/badge/MapLibre_GL-5-1C1B19?style=flat-square&logo=maplibre&logoColor=F4F1EA)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.11+-1C1B19?style=flat-square&logo=fastapi&logoColor=F4F1EA)
 ![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-1C1B19?style=flat-square&logo=postgresql&logoColor=F4F1EA)
-![Tests](https://img.shields.io/badge/tests-310_passing-A8360F?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-311_passing-A8360F?style=flat-square)
 ![Cost](https://img.shields.io/badge/running_cost-%240-A8360F?style=flat-square)
 ![License](https://img.shields.io/badge/code-MIT-1C1B19?style=flat-square)
 ![Data](https://img.shields.io/badge/data-OpenStreetMap_ODbL-1C1B19?style=flat-square)
 
 <br>
 
-[Live demo](https://sonesh-2202.github.io/Access-Signal/) · [Judge guide](docs/DEPLOYMENT.md#judge-quick-demo) · [Quick start](#quick-start) · [Features](#what-it-does) · [Architecture](#architecture) · [Tests](#tests) · [Docs](#documentation)
+[Live demo](https://sonesh-2202.github.io/Access-Signal/) · [Judge guide](docs/DEPLOYMENT.md#judge-quick-demo) · [Built with Kiro](#built-with-kiro) · [Quick start](#quick-start) · [Features](#what-it-does) · [Architecture](#architecture) · [Tests](#tests) · [Docs](#documentation)
 
 <br>
 
@@ -31,7 +31,7 @@ Community-reported accessibility conditions for Midtown and Lower Manhattan, che
 <p align="center"><b>Judge sign-in:</b> <code>judge1@example.com</code> / <code>judge1234</code></p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="AccessSignal home page with the headline, open barrier counts, and an isometric street scene comparing a blocked standard route with a step-free route" width="900">
+  <img src="docs/screenshots/home.png" alt="AccessSignal home page with the headline, open barrier counts, and an isometric model of a Manhattan corner with facades, water tanks, trees and parked cars, showing the step-free route around a reported elevator outage" width="900">
 </p>
 
 ---
@@ -106,6 +106,19 @@ Keyboard-first, with skip links, focus management, data tables behind every char
 <td width="50%"><img src="docs/screenshots/analytics.png" alt="Trends page with weekly reported and resolved line chart, time to repair and hotspots"><br><sub><b>Trends.</b> Public weekly figures, median time to repair, and where barriers concentrate.</sub></td>
 </tr>
 </table>
+
+<p align="center"><img src="docs/screenshots/report.png" alt="Report form, step two: photo and voice note options and a description asking what is blocking access, who it affects and the exact spot" width="900"><br><sub><b>Filing a report.</b> Photos lose their location data before storage. The description asks what blocks access, who it affects and the exact spot.</sub></p>
+
+## Built with Kiro
+
+The `.kiro/` folder at the repository root holds everything Kiro used to build this project.
+
+| Folder | What's in it |
+|---|---|
+| [`.kiro/specs`](.kiro/specs) | Four specs, each with `requirements.md` (EARS acceptance criteria), `design.md` and `tasks.md`: [community barrier reporting](.kiro/specs/community-barrier-reporting), [accessible routing](.kiro/specs/accessible-routing), [alerts near me](.kiro/specs/alerts-near-me), [submission readiness](.kiro/specs/submission-readiness) |
+| [`.kiro/steering`](.kiro/steering) | Project, backend and frontend rules: Nebius as the only AI tier, no model in routing or scores, accessibility requirements, tests to run before a change is done |
+| [`.kiro/hooks`](.kiro/hooks) | Typecheck on save, backend tests on save, and a check that config and docs agree when a config file changes |
+| [`.kiro/agents`](.kiro/agents) | Accessibility reviewer, privacy reviewer, ride-data checker and test runner |
 
 ## Architecture
 
@@ -250,7 +263,7 @@ Then open http://localhost:3000. The Postgres path (Alembic migrations and seedi
 
 | Suite | Count | Command | Covers |
 |---|---:|---|---|
-| Backend | 215 | `pytest` | Judge account creation and closed seed-persona sign-in, Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, GPS origin, no writes, offline message), stale issue follow-up drafts, translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
+| Backend | 216 | `pytest` | Judge account creation and closed seed-persona sign-in, Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, GPS origin, no writes, offline message), stale issue follow-up drafts, translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
 | Frontend unit | 95 | `npm test` | Voice navigation and geo-progress math, stale follow-up drafts, nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, axe checks |
 | End-to-end | 31+ | `npm run test:e2e` | Filing a report, manager workflow, route avoidance & voice guidance, place preflight, axe on 10 pages, overflow at desktop, mobile and 390 px. Point `E2E_BASE_URL` at the live site to run it there |
 

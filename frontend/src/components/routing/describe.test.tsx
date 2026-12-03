@@ -43,8 +43,8 @@ const PLAN: RoutePlanResult = {
 
 const REPLY: DescribeReply = {
   answer: 'The walk is about 1.2 km and avoids one reported barrier [T1].',
-  source: 'gemini',
-  model: 'gemini-test',
+  source: 'nebius',
+  model: 'minimax-test',
   route: PLAN,
 }
 
@@ -76,7 +76,7 @@ describe('describe a route in plain words', () => {
     await user.type(screen.getByLabelText('Your request'), 'Step-free route from Union Square to Grand Central')
     await user.click(screen.getByRole('button', { name: 'Plan from my words' }))
     expect(await screen.findByText(REPLY.answer)).toBeInTheDocument()
-    expect(screen.getByText('Explained by Cloud AI (Gemini)')).toBeInTheDocument()
+    expect(screen.getByText('Explained by Cloud AI (Nebius)')).toBeInTheDocument()
     expect(screen.getByText(/Detour: the route is \+6%/)).toBeInTheDocument()
     expect(onShow).not.toHaveBeenCalled()
   })

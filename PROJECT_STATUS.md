@@ -43,7 +43,7 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for how to run each mode.
 
 | # | Task | Status | Notes |
 |---|---|---|---|
-| 33 | Cloud tiers (Mode A) | Done, verified (mocked) | Gemini and Groq provider code remains but is not configured. Nebius is the default order. Every result carries `source`, `model`, `images_reviewed`, `fallback_reason`; the UI labels the tier |
+| 33 | Cloud tiers (Mode A) | Done, verified (mocked) | Nebius Token Factory is the only cloud tier; the default model is `MiniMaxAI/MiniMax-M3.1-Flash`. Every result carries `source`, `model`, `images_reviewed`, `fallback_reason`; the UI labels the tier |
 | 34 | Keyword rules as the last tier | Done, verified | `HeuristicProvider` answers when no cloud tier does, labelled `heuristic` and "Keyword rules, AI offline" in the UI |
 | 35 | BYOK | Removed | Personal keys were removed entirely. The API no longer reads `X-AI-Provider` or `X-AI-Key`, and the Settings panel and key store are gone |
 | 36 | Supabase Storage backend | Done, verified (mocked) | `LocalDiskStorage` default; `SupabaseStorage` uploads server-side with the service key, private bucket, 300 s signed URLs. Tests prove drafts and deleted reports never get a signed URL, URLs expire, EXIF is stripped before upload |
@@ -83,7 +83,18 @@ The local model server path and the triage agents were removed. The app now uses
 | 58 | Voice trip understanding & turn-by-turn voice guidance | Done, verified (unit, API, UI test) | `DescribeRoute` adds microphone speech input (`Speak trip`), optional GPS origin (`origin` -> `current_location`), and spoken AI reply; `VoiceNavigator` adds Google Maps–style turn-by-turn TTS guidance (`speechSynthesis`), live GPS `watchPosition`, walk simulation, pre-turn alerts, barrier cautions, and off-route rerouting |
 | 59 | Load-time & bundle optimizations | Done, verified (build) | Column-only SQL graph load + background pre-warm, `Cache-Control` headers on `/api/meta/taxonomy` and `/api/places`, frontend in-flight GET dedup & TTL cache, idle-deferred Three.js hero load, and `three-vendor` / `motion` bundle splitting (main `index` JS reduced from 261 kB to 140 kB) |
 
-The Nebius default model `meta-llama/Llama-3.3-70B-Instruct` is not on Nebius's December 2026 removal list. That list names two Nemotron models, which leave Serverless on December 24, 2026. Confirm with `GET /v1/models` before each release.
+### Submission readiness (spec: `.kiro/specs/submission-readiness`)
+
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 60 | Judge account | Done, verified (tests, browser) | `judge1@example.com` (admin) created on API startup; seeded personas cannot sign in; sign-in page shows the credentials |
+| 61 | First-load size | Done, verified (build) | three.js no longer preloaded on every page; offline dataset lazy-loaded. Initial JS about 371 kB to 127 kB gzip |
+| 62 | One AI provider | Done, verified (tests) | Gemini and Groq removed from code, tests and docs. Nebius only, `MiniMaxAI/MiniMax-M3.1-Flash` by default; other names in `AI_CLOUD_ORDER` fail validation |
+| 63 | Text encoding and console errors | Done, verified (scan, browser) | Double-encoded characters fixed in the report form; every tracked text file scanned. Edge sweep of public and signed-in pages logged no console errors |
+| 64 | Hero scene detail | Done, verified (browser at 1440 and 390 px) | Facade grids, shopfronts, setbacks, water tanks, rooftop plant, trees, street lights, parked cars, stop bars. Labels stay inside the canvas on phones |
+| 65 | Kiro specs | Done | Four specs in `.kiro/specs` with requirements, design and tasks |
+
+The Nebius default model `MiniMaxAI/MiniMax-M3.1-Flash` is not on Nebius's December 2026 removal list. That list names two Nemotron models, which leave Serverless on December 24, 2026. Confirm with `GET /v1/models` before each release.
 
 **The judge credentials are public on purpose.** There is one sign-in account, `judge1@example.com` with password `judge1234` (admin role), published in the README and DEPLOYMENT.md. The API creates it on startup if it is missing (`app/services/accounts.py`, overridable with `JUDGE_EMAIL` and `JUDGE_PASSWORD`). The seeded reporters and staff have no usable password. Don't reuse that database or password for anything real.
 
@@ -98,9 +109,9 @@ The Nebius default model `meta-llama/Llama-3.3-70B-Instruct` is not on Nebius's 
 - **Alert migration on PostgreSQL.** Migration `0003` was run up, down and up again on SQLite. It has not been run against PostgreSQL.
 - **Alert and preflight UI in the browser suite.** The new screens have Vitest and axe checks. The Playwright suite does not cover them.
 
-- **The live hosted deployment.** Supabase, Render and the Pages workflow need the repository owner's accounts, so nothing has been deployed and the Playwright suite has not been run against a public URL. After deploying, run `E2E_BASE_URL=https://<owner>.github.io/<repo>/ npx playwright test` and record the result here.
+- **Playwright against the live deployment.** The site is deployed (Pages at https://sonesh-2202.github.io/Access-Signal/, API on Render, Supabase), but the Playwright suite has not been run against it. Run `E2E_BASE_URL=https://<owner>.github.io/<repo>/ npx playwright test` and record the result here.
 - **Playwright E2E on the live site.** The full suite passed on desktop and 390 px against a locally seeded backend (31 passed, 3 skipped, with the seeding run on a throwaway database). It has not been run against the hosted deployment.
-- **Real Gemini, Groq and Nebius calls.** These providers are tested against a fake OpenAI-compatible server only; no request has been made with a real key. In particular the defaults `gemini-3.5-flash-lite`, `openai/gpt-oss-20b` and `meta-llama/Llama-3.3-70B-Instruct` are taken from the providers' docs and model lists, not from a live call.
+- **Real Nebius calls in the test suite.** The provider is tested against a fake OpenAI-compatible server only. The default model `MiniMaxAI/MiniMax-M3.1-Flash` was chosen from the Nebius model list and the app's own classification check (`app/services/ai/nebius_models.py`).
 - **Route description from a real model.** The intent and explanation calls are tested against a fake server with fixed replies. Real models may name places that don't match the places table, or explain a route badly.
 - **Answer quality of the route description and translation.** Tested against fixed fake replies only. Whether a real model follows the instructions has not been evaluated.
 - **Real Supabase Storage.** Tested against a mock of its REST API (upload, authenticated read, sign, private bucket).

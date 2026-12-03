@@ -1,0 +1,22 @@
+# Implementation plan: accessible routing
+
+- [x] 1. OSM extract and graph load into `path_edges`
+  - `scripts/osm_extract.py`; 18,854 nodes, 24,527 edges, 918 places
+  - _Requirements: 1.1_
+- [x] 2. Per-profile costs with unknown-data penalty
+  - Seven profiles in `costs.py`; Hypothesis property tests
+  - _Requirements: 1.1, 1.4_
+- [x] 3. A* engine with live barriers and alternatives
+  - _Requirements: 1.1, 1.2, 1.3_
+- [x] 4. Route planner UI with comparison and written directions
+  - _Requirements: 1.3, 1.5_
+- [x] 5. Corridor risk and *Prefer reliable routes*
+  - Non-negative penalty; cost ≥ length bound tested
+  - _Requirements: 2.1, 2.2, 2.3_
+- [x] 6. Describe a trip: schema-checked intent, places lookup, deterministic route
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
+- [x] 7. Voice guidance with pre-turn alerts, barrier cautions and re-routing
+  - _Requirements: 4.1, 4.2_
+- [x] 8. Tests
+  - Backend engine, costs, risk, describe-route; Vitest for planner pieces; Playwright route avoidance
+  - _Requirements: all_

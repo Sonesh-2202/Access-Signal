@@ -46,6 +46,15 @@ const LAYER_LABEL: Record<LayerKey, [string, string]> = {
   coverage: ['Data gaps', 'Shaded blocks have no reports or place data'],
 }
 
+/**
+ * Starts loading a report as soon as its map marker is pressed, so the report page
+ * already has the data when the popup's "View report" link is followed. Failures are
+ * ignored here; the report page makes its own request and shows any error.
+ */
+function prefetchReport(id: string) {
+  api.report(id).catch(() => undefined)
+}
+
 function popupNode(title: string, lines: string[], href: string, linkText: string): HTMLElement {
   const root = document.createElement('div')
   root.className = 'flex max-w-[240px] flex-col gap-0.5'
@@ -138,6 +147,7 @@ export default function MapPage() {
     api.coverage().then((fc) => setData(map, 'coverage', fc)).catch(() => undefined)
 
     markersRef.current = syncReportMarkers(map, (p, at) => {
+      prefetchReport(p.id)
       new maplibregl.Popup({ closeButton: true, maxWidth: '260px', offset: 16 })
         .setLngLat(at)
         .setDOMContent(popupNode(p.label ?? 'Report', [p.address ?? '', `${severityBand(p.severity)} severity · confidence ${Math.round(p.confidence * 100)}`], `/reports/${p.id}`, 'View report'))
@@ -148,6 +158,7 @@ export default function MapPage() {
       const f = e.features?.[0]
       if (!f) return
       const p = f.properties as Record<string, string | number>
+      prefetchReport(String(p.id))
       new maplibregl.Popup({ closeButton: true, maxWidth: '260px', offset: 12 })
         .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
         .setDOMContent(popupNode(String(p.label), [String(p.address ?? ''), `${severityBand(Number(p.severity))} severity · confidence ${Math.round(Number(p.confidence) * 100)}`], `/reports/${p.id}`, 'View report'))

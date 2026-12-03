@@ -1,0 +1,31 @@
+# Implementation plan: community barrier reporting
+
+- [x] 1. Report and evidence models with Alembic migration `0001`
+  - Report, Evidence, Issue, IssueHistory; soft delete on reports
+  - _Requirements: 1.5, 5.2_
+- [x] 2. Evidence upload with magic-byte check and EXIF/GPS stripping
+  - `app/utils/images.py`, `app/api/routes/evidence.py`; tests prove EXIF is gone before storage
+  - _Requirements: 1.3_
+- [x] 3. Private storage backends
+  - Local disk default; Supabase bucket with 300 s signed URLs; no URL for drafts or deleted reports
+  - _Requirements: 1.3_
+- [x] 4. Classifier chain: Nebius tier, then keyword rules
+  - JSON schema and taxonomy check; `source`, `model`, `fallback_reason` on every result
+  - _Requirements: 2.1, 2.2, 2.3_
+- [x] 5. Duplicate scoring endpoint (50 m, 30 days, text similarity)
+  - _Requirements: 3.1, 3.2_
+- [x] 6. Confidence scoring with explanations
+  - _Requirements: 4.1, 4.2_
+- [x] 7. Report form: search and *Use my location* first, photos, voice, suggestion, duplicate step
+  - Description hint asks what blocks access, who it affects and the exact spot
+  - _Requirements: 1.1, 1.2, 1.4, 2.4_
+- [x] 8. Issue state machine, assignment, audit trail and export
+  - _Requirements: 5.1, 5.2_
+- [x] 9. Staff dashboard and issue detail, closed to community accounts
+  - _Requirements: 5.1, 5.3_
+- [x] 10. Stale follow-up drafts that staff approve
+  - _Requirements: 5.4_
+- [x] 11. Tests
+  - Backend: reports, storage, providers against a fake server, issues
+  - Frontend: Vitest with axe; Playwright report and manager flows
+  - _Requirements: all_

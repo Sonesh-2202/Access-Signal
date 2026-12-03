@@ -5,9 +5,7 @@ Classification uses the same system prompt, JSON schema and output parser
 (prompts.py, parse_classification). Route description and translation use plain-text
 calls (chat_text) with no schema, except the route intent, which uses chat_json.
 
-    GeminiProvider     Google AI Studio, OpenAI-compatible endpoint, text + photos
-    GroqProvider       GroqCloud, text only
-    NebiusProvider     Nebius Token Factory (optional, for leftover credits)
+    NebiusProvider     Nebius Token Factory, the only cloud tier
     HeuristicProvider  keyword rules, always available, always last
 
 Subclasses only set defaults: base URL, whether photos are sent.
@@ -225,7 +223,7 @@ class OpenAICompatibleProvider:
         prompt = build_prompt(text)
         image_content: list[dict] | None = None
         if images and self.vision is not False:
-            # Images first: Gemini reads better with the image before the text.
+            # Images first: vision models read better with the image before the text.
             image_content = [
                 {"type": "image_url", "image_url": {"url": f"data:{img.mime};base64,{base64.b64encode(img.data).decode('ascii')}"}}
                 for img in images[:3]
@@ -271,23 +269,6 @@ class OpenAICompatibleProvider:
             raise ProviderError(f"{self.label} quota or rate limit reached (HTTP 429)") from None
 
 
-class GeminiProvider(OpenAICompatibleProvider):
-    name = "gemini"
-    label = "Gemini"
-    default_vision = True
-    # Gemini 3+ always thinks; thinking tokens count against max_tokens.
-    max_tokens = 2048
-    extra_body = {"reasoning_effort": "low"}
-
-
-class GroqProvider(OpenAICompatibleProvider):
-    name = "groq"
-    label = "Groq"
-    default_vision = False  # the free-tier text models don't take images
-    max_tokens = 2048
-    extra_body = {"reasoning_effort": "low"}
-
-
 class NebiusProvider(OpenAICompatibleProvider):
     name = "nebius"
     label = "Nebius"
@@ -313,7 +294,5 @@ class HeuristicProvider:
 
 
 CLOUD_PROVIDERS: dict[str, type[OpenAICompatibleProvider]] = {
-    "gemini": GeminiProvider,
-    "groq": GroqProvider,
     "nebius": NebiusProvider,
 }

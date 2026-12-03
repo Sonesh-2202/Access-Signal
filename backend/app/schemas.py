@@ -69,10 +69,10 @@ class Classification(BaseModel):
     detected_features: list[str] = []
     confidence: float = Field(ge=0, le=1)
     # Which tier produced this result. Shown in the UI next to every AI reading.
-    source: Literal["gemini", "groq", "nebius", "heuristic"]
+    source: Literal["nebius", "heuristic"]
     model: str | None = None
     images_reviewed: bool = False
-    # Why a higher tier didn't answer (e.g. "Gemini quota or rate limit reached"). Never contains keys.
+    # Why a higher tier didn't answer (e.g. "Nebius quota or rate limit reached"). Never contains keys.
     fallback_reason: str | None = Field(default=None, max_length=500)
 
 
@@ -111,7 +111,7 @@ class TranslateOut(BaseModel):
     original: str
     translation: str
     target: str
-    source: Literal["gemini", "groq", "nebius"]
+    source: Literal["nebius"]
     model: str | None
     label: str  # shown beside the translation: it is a draft for the reporter to review
 
@@ -414,13 +414,13 @@ class ReportAssistIn(BaseModel):
 class ReportAssistOut(BaseModel):
     reply: str  # the next question, or a short reply to the reporter
     draft: str | None  # a draft description the reporter may accept or edit. Nothing is filed.
-    source: Literal["gemini", "groq", "nebius"] | None
+    source: Literal["nebius"] | None
     model: str | None
 
 
 class BriefingOut(BaseModel):
     text: str  # a short spoken-style summary of the trip brief. The brief itself is unchanged.
-    source: Literal["gemini", "groq", "nebius"] | None
+    source: Literal["nebius"] | None
     model: str | None
 
 
@@ -430,7 +430,7 @@ class PolishIn(BaseModel):
 
 class PolishOut(BaseModel):
     text: str  # a polished version of the staff message. Nothing is sent or recorded.
-    source: Literal["gemini", "groq", "nebius"] | None
+    source: Literal["nebius"] | None
     model: str | None
 
 
@@ -446,7 +446,7 @@ class AssistantStep(BaseModel):
 class AssistantOut(BaseModel):
     answer: str
     steps: list[AssistantStep]  # the checks the assistant ran, so the person can see where the answer came from
-    source: Literal["gemini", "groq", "nebius"] | None
+    source: Literal["nebius"] | None
     model: str | None
 
 
@@ -454,7 +454,7 @@ class DescribeOut(BaseModel):
     answer: str  # the explanation, or the router's message when nothing could be planned
     # The cloud tier that wrote the explanation. None when no model wrote one, or when the request
     # could not be planned, in which case the answer is the router's own message.
-    source: Literal["gemini", "groq", "nebius"] | None
+    source: Literal["nebius"] | None
     model: str | None
     route: RoutePlanResult  # the router's output, not the model's
 

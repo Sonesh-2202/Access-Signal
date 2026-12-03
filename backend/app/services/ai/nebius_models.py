@@ -32,7 +32,7 @@ class NebiusModel:
         return f"${self.input_usd_per_m:g} in / ${self.output_usd_per_m:g} out per 1M tokens"
 
 
-DEFAULT_MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507"
+DEFAULT_MODEL = "MiniMaxAI/MiniMax-M3.1-Flash"
 
 CATALOG: tuple[NebiusModel, ...] = (
     NebiusModel("Qwen/Qwen3-30B-A3B-Instruct-2507", "cheapest", 0.10, 0.30, 30.5, 262),
