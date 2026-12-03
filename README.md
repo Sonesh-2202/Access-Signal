@@ -15,21 +15,23 @@ Community-reported accessibility conditions for Midtown and Lower Manhattan, che
 ![MapLibre](https://img.shields.io/badge/MapLibre_GL-5-1C1B19?style=flat-square&logo=maplibre&logoColor=F4F1EA)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.11+-1C1B19?style=flat-square&logo=fastapi&logoColor=F4F1EA)
 ![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-1C1B19?style=flat-square&logo=postgresql&logoColor=F4F1EA)
-![Tests](https://img.shields.io/badge/tests-308_passing-A8360F?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-310_passing-A8360F?style=flat-square)
 ![Cost](https://img.shields.io/badge/running_cost-%240-A8360F?style=flat-square)
 ![License](https://img.shields.io/badge/code-MIT-1C1B19?style=flat-square)
 ![Data](https://img.shields.io/badge/data-OpenStreetMap_ODbL-1C1B19?style=flat-square)
 
 <br>
 
-[Live demo](docs/DEPLOYMENT.md#judge-quick-demo) · [Quick start](#quick-start) · [Features](#what-it-does) · [Architecture](#architecture) · [Tests](#tests) · [Docs](#documentation)
+[Live demo](https://sonesh-2202.github.io/Access-Signal/) · [Judge guide](docs/DEPLOYMENT.md#judge-quick-demo) · [Quick start](#quick-start) · [Features](#what-it-does) · [Architecture](#architecture) · [Tests](#tests) · [Docs](#documentation)
 
 <br>
 
 </div>
 
+<p align="center"><b>Judge sign-in:</b> <code>judge1@example.com</code> / <code>judge1234</code></p>
+
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="AccessSignal home page showing the most corroborated open report, its confidence breakdown, and a walking versus wheelchair route comparison" width="900">
+  <img src="docs/screenshots/home.png" alt="AccessSignal home page with the headline, open barrier counts, and an isometric street scene comparing a blocked standard route with a step-free route" width="900">
 </p>
 
 ---
@@ -89,16 +91,21 @@ Keyboard-first, with skip links, focus management, data tables behind every char
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/map.png" alt="Map view with clustered barrier reports and severity markers across Midtown"><br><sub><b>Map.</b> Reports are sized and outlined by severity. Clusters show counts.</sub></td>
+<td width="50%"><img src="docs/screenshots/map.png" alt="Map of Manhattan with clustered barrier reports beside a list of the reports in view"><br><sub><b>Map.</b> Reports are sized and outlined by severity, with the same reports listed beside the map.</sub></td>
 <td width="50%"><img src="docs/screenshots/route.png" alt="Route planner with a wheelchair route and directions"><br><sub><b>Route planner.</b> The wheelchair route avoids a reported missing curb cut.</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/place.png" alt="Place profile for Grand Central Terminal with features, verification timeline and an entrance schematic"><br><sub><b>Place profile.</b> Each feature shows where its information came from, plus a timeline.</sub></td>
-<td width="50%"><img src="docs/screenshots/dashboard.png" alt="Manager issue queue with priority, status, assignee and confidence columns"><br><sub><b>Issue queue.</b> Staff work from the top, ordered by priority, then confidence.</sub></td>
+<td width="50%"><img src="docs/screenshots/place.png" alt="Place profile for Grand Central Terminal with a before-you-go check, accessibility features and an entrance schematic"><br><sub><b>Place profile.</b> A rules-based before-you-go check, and the source and confidence of each feature.</sub></td>
+<td width="50%"><img src="docs/screenshots/dashboard.png" alt="Staff issue queue with counts per stage, filters and drafted follow-ups for stale issues"><br><sub><b>Issue queue.</b> Signed in as the judge account. Counts per stage, filters, and follow-up drafts for stale issues.</sub></td>
 </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/analytics.png" alt="Trends page with weekly reported and resolved line chart, time to repair and hotspots" width="900"><br><sub><b>Trends.</b> Public weekly figures, median time to repair, and where barriers concentrate.</sub></p>
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/login.png" alt="Sign-in page with the judge account email and password shown beside the form"><br><sub><b>Sign in.</b> One judge account, shown on the page with a button that fills it in.</sub></td>
+<td width="50%"><img src="docs/screenshots/analytics.png" alt="Trends page with weekly reported and resolved line chart, time to repair and hotspots"><br><sub><b>Trends.</b> Public weekly figures, median time to repair, and where barriers concentrate.</sub></td>
+</tr>
+</table>
 
 ## Architecture
 
@@ -243,7 +250,7 @@ Then open http://localhost:3000. The Postgres path (Alembic migrations and seedi
 
 | Suite | Count | Command | Covers |
 |---|---:|---|---|
-| Backend | 213 | `pytest` | Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, GPS origin, no writes, offline message), stale issue follow-up drafts, translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
+| Backend | 215 | `pytest` | Judge account creation and closed seed-persona sign-in, Alerts near me (distance matching, opt-in location, 24-hour expiry, dedupe, mocked push with no personal text), saved-route alerts, corridor risk (Hypothesis bounds), 7 travel profiles, Redis/in-memory rate limiters, route description (schema checks, GPS origin, no writes, offline message), stale issue follow-up drafts, translation, rides and preflight (rules), API flows, issue state machine, evidence privacy, cloud providers and keyword fallback against a fake OpenAI server, CORS, deploy config |
 | Frontend unit | 95 | `npm test` | Voice navigation and geo-progress math, stale follow-up drafts, nearby card and alerts settings (permission states, one location read per press, no loops), inbox filters, route description, reliable-route breakdown, rides, preflight, translation, form controls, password rules, legal pages, route guards, demo dataset, cold-start banner, axe checks |
 | End-to-end | 31+ | `npm run test:e2e` | Filing a report, manager workflow, route avoidance & voice guidance, place preflight, axe on 10 pages, overflow at desktop, mobile and 390 px. Point `E2E_BASE_URL` at the live site to run it there |
 
