@@ -207,7 +207,7 @@ def test_engine_refusal_is_passed_through(client, db, user_headers, grid, ai):
     ai.route_intent_reply = {**INTENT, "end": "Far Away Place"}
     body = describe(client, user_headers).json()
     assert body["route"]["status"] == "no_route"
-    assert "No walkable path" in body["route"]["message"]
+    assert "over 100 km" in body["route"]["message"]
     assert body["answer"] == body["route"]["message"]
     assert len(ai.chat_calls()) == 1
 

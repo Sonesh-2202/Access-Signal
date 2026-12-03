@@ -97,7 +97,13 @@ def test_route_avoids_reported_barrier(client, grid, user_headers):
     assert any("Avoids 1 reported barrier" in e for e in after["explanation"])
 
 
-def test_route_outside_network(client, grid):
+def test_route_outside_network(client, grid, monkeypatch):
+    import httpx
+
+    def offline(*args, **kwargs):
+        raise httpx.ConnectError("external routing unavailable in tests")
+
+    monkeypatch.setattr(httpx, "get", offline)
     r = _route(client, [40.7600, -73.9700], [GRID_LAT, GRID_LNG])
     assert r.status_code == 422
 

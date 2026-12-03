@@ -12,7 +12,7 @@ AccessSignal runs in three modes from the same code. Local is the default and ne
 - [AI keys and free tiers](#ai-keys-and-free-tiers)
 - [Hosting the demo yourself](#hosting-the-demo-yourself)
 - [Decisions](#decisions)
-- [Free-tier facts, checked November 16, 2026](#free-tier-facts-checked-november-16-2026)
+- [Free-tier facts](#free-tier-facts)
 - [Known limits](#known-limits)
 
 ---
@@ -36,7 +36,7 @@ Demo accounts all use the password **`Signal-demo-2026`**. These credentials are
 2. **Plan a route.** Open *Plan a route*, pick the wheelchair profile. The route avoids the missing curb cut at Union Square and says what that costs: *"Avoids 1 reported barrier … 170 m longer"*.
 3. **File a report** as Priya. On a phone, use *Use my location* or the address search; dragging the pin is optional. Add a photo, then *Suggest category*. The badge says which model answered, for example *Cloud AI (Nebius)*, and the model name. *Draft this report* offers a preview you can accept or discard.
 4. **Turn on alerts near me.** In Settings, switch on *Alerts near me* and allow location. Open the home page and press *Check near me*: open barriers and out-of-service features within 250 m are listed with their distance. The inbox shows the same alerts.
-6. **Manager workflow** as Dana. *Dashboard* shows the priority queue. Open an issue, move it to *Under review*, add a note, and see it in the audit trail.
+5. **Manager workflow** as Dana. *Dashboard* shows the priority queue. Open an issue, move it to *Under review*, add a note, and see it in the audit trail.
 
 The demo files real reports. Ask the owner to reseed afterwards (see [Reset the demo](#reset-the-demo)).
 
@@ -65,11 +65,19 @@ To use cloud models, set keys in the backend's environment (a platform variable,
 
 Zero running cost: every service below is on a free plan with no card required, and the AI runs on the project's Nebius credits.
 
+Live addresses for this project:
+
+| Part | Address |
+|---|---|
+| Website | https://sonesh-2202.github.io/Access-Signal/ |
+| API | https://accesssignal-api.onrender.com (health check at `/api/health`) |
+| Repository | https://github.com/Sonesh-2202/Access-Signal |
+
 ### 1. Supabase (database and photo storage)
 
 1. Create a project at [supabase.com](https://supabase.com). Pick a region near your Render region.
 2. **Connect → Session pooler**: copy the connection string. Use the pooler, not the direct `db.<ref>.supabase.co` host: the direct host is IPv6-only on free projects and Render's outbound network is IPv4. `postgresql://` URLs are accepted; the app switches them to psycopg 3 and adds `sslmode=require`.
-3. **Project settings → API**: copy the project URL and the `service_role` key. The service key stays server-side (Render env vars and GitHub secrets). Never put it in a `VITE_` variable.
+3. **Integrations → Data API** shows the project URL. **Configuration → API Keys** shows the `service_role` key. If the page is split into tabs, look under *Legacy API keys*. The service key stays server-side (Render env vars and GitHub secrets). Never put it in a `VITE_` variable.
 4. PostGIS: migration `0002` enables it automatically (`CREATE EXTENSION postgis WITH SCHEMA extensions`). The app stores coordinates as plain lat/lng floats, so nothing depends on it yet.
 
 ### 2. Seed the hosted database (one-off)
@@ -96,7 +104,7 @@ Run the workflow with **reset** ticked, or `python -m scripts.seed_demo --reset`
 
 1. [dashboard.render.com](https://dashboard.render.com) → **New → Blueprint** → pick this repository. `render.yaml` defines a free Python web service rooted at `backend/`.
 2. Fill the prompted secrets: `DATABASE_URL`, `NEBIUS_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`. `SECRET_KEY` is generated.
-3. Edit `CORS_ORIGINS` if your Pages origin isn't `https://sonesh-2202.github.io`. Origins only, no path.
+3. Check that `CORS_ORIGINS` contains `https://sonesh-2202.github.io` (origin only, no path). The Blueprint form does not ask for it. If it is missing, add it under the service's **Environment** tab.
 4. Deploy. Start command: `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`. Health check: `/api/health`.
 
 The same backend image runs on Koyeb or a Hugging Face Docker Space: `backend/Dockerfile` honours `$PORT`. Set the same env vars there.
@@ -105,7 +113,7 @@ The same backend image runs on Koyeb or a Hugging Face Docker Space: `backend/Do
 
 1. **Settings → Pages → Source: GitHub Actions.**
 2. **Settings → Secrets and variables → Actions → Variables**: `VITE_API_BASE` = your Render URL, e.g. `https://accesssignal-api.onrender.com`. It's a variable, not a secret: it ends up in public JavaScript anyway.
-3. Push to `main` (or run **Deploy frontend to GitHub Pages**). The site appears at `https://<owner>.github.io/<repo>/`.
+3. Push to `main` (or run **Deploy frontend to GitHub Pages**). The site appears at `https://sonesh-2202.github.io/Access-Signal/`.
 
 The workflow builds with `VITE_BASE_PATH=/<repo>/` and copies `index.html` to `404.html`, so refreshing `/map`, `/reports` or `/dashboard` loads the app instead of a GitHub 404. For a custom domain, set the variable `PAGES_BASE_PATH=/`.
 
@@ -126,7 +134,7 @@ The frontend handles any remaining cold start: it shows the bundled dataset and 
 
 ```bash
 cd frontend
-E2E_BASE_URL=https://<owner>.github.io/<repo>/ npx playwright test
+E2E_BASE_URL=https://sonesh-2202.github.io/Access-Signal/ npx playwright test
 ```
 
 The tests navigate relative to that URL, so the sub-path is kept. They file a report and edit an issue, so reset the demo afterwards. Wake the server first (open `/api/health`), or the first test may spend its timeout on the cold start.
@@ -178,16 +186,16 @@ All of these are platform environment variables. Nothing secret is committed; `.
 
 ---
 
-## Free-tier facts, checked November 16, 2026
+## Free-tier facts
 
 These change often. Re-check before an event and update this table rather than guessing.
 
 | Service | What we found | Source |
 |---|---|---|
 | Nebius Token Factory | OpenAI-compatible at `https://api.tokenfactory.nebius.com/v1/`, key in `NEBIUS_API_KEY`. The default model is `MiniMaxAI/MiniMax-M3.1-Flash`, a flash-tier model listed by `GET /v1/models` (the earlier Llama default is no longer served). The Nemotron models on that list leave Serverless on December 24, 2026. Check `GET /v1/models` with your key before each release, and set `NEBIUS_MODEL` (and `NEBIUS_VISION=true` for a vision model) | [API intro](https://docs.tokenfactory.nebius.com/api-reference/introduction), [December 2026 deprecations](https://docs.tokenfactory.nebius.com/model-deprecations-december-2026.md) |
-| Render | Free web service: 512 MB RAM, 0.1 CPU, 750 instance hours per workspace per month, spins down after 15 minutes without inbound traffic, about a minute to wake, ephemeral disk | [Render free docs](https://render.com/docs/free) |
+| Render | Free web service: spins down after 15 minutes without inbound traffic, about a minute to wake, ephemeral local disk, rollbacks to the two most recent deploys. The RAM (512 MB) and instance-hour (750 per month) figures were not re-checked | [Render free docs](https://render.com/docs/free) |
 | Koyeb | Free instance scales to zero after an hour idle and wakes in seconds; bandwidth over 100 GB/month is billed, so a card may be on file. Kept as the alternative | [Koyeb scale-to-zero](https://www.koyeb.com/docs/run-and-scale/scale-to-zero), [pricing FAQ](https://www.koyeb.com/docs/faqs/pricing) |
-| Supabase | Free plan: 500 MB database (read-only above that), 1 GB file storage, 5 GB egress, 2 active projects, paused after 1 week of inactivity, no automatic backups, 50 MB max file size. Our seed uses well under 100 MB | [storage limits](https://supabase.com/docs/guides/storage/uploads/file-limits), plan summary in [SSD Nodes, October 2026](https://www.ssdnodes.com/learn/is-supabase-free-cloud-vs-self-hosted) |
+| Supabase | Free plan: 500 MB database, 1 GB file storage, 5 GB egress, 2 active projects, paused after 1 week of inactivity, no automatic backups. The per-file size limit (50 MB) was not re-checked. Our data is small: the routing graph file is about 6.8 MB and there are 918 places | [storage limits](https://supabase.com/docs/guides/storage/uploads/file-limits), plan summary in [SSD Nodes, October 2026](https://www.ssdnodes.com/learn/is-supabase-free-cloud-vs-self-hosted) |
 | Fly.io | Not used: no meaningful free allowance | — |
 
 ---
@@ -197,5 +205,6 @@ These change often. Re-check before an event and update this table rather than g
 - **Rate limiting is per process.** Login, registration, token refresh, classification and text-AI limits live in memory. The free host runs one uvicorn worker (`--workers 1`), so the limits hold. More workers or instances would each count separately; a shared store (Redis) would be needed then. The routing graph cache is per process too, and 512 MB fits one copy.
 - **Client IPs behind Render's proxy.** Per-IP limits use `TRUSTED_PROXY_HOPS`: with `1`, the right-most `X-Forwarded-For` entry (written by the platform's proxy) is used, and client-forged entries further left are ignored. We haven't confirmed Render's hop count from inside a live service. After deploying, check that `X-Forwarded-For` has the shape you expect and adjust.
 - **Cold starts.** The first request after 15 idle minutes waits about a minute. Handled by the keep-warm workflow and the wake-up banner.
+- **Data size and memory.** The routing graph has 24,527 edges and loads into the API process. The free instance has 512 MB of memory. Check Render's Metrics page early in judging to confirm memory stays well below that limit.
 - **Shared AI quota.** The demo's Nebius credits are shared by everyone using the demo. When they run out, classification falls back to keyword rules with the reason shown, and route descriptions and translations ask the user to try again later.
 - **Supabase pause.** A week without traffic pauses the project; restore it from the Supabase dashboard (the data is kept).

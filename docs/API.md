@@ -5,6 +5,7 @@ FastAPI generates the OpenAPI spec. With the backend running:
 - Swagger UI: http://localhost:8000/api/docs (or via the frontend proxy at `/api/docs`)
 - ReDoc: `/api/redoc`
 - Spec: `/api/openapi.json`
+- Hosted API: `https://accesssignal-api.onrender.com` (health check at `/api/health`)
 
 Authenticated endpoints take `Authorization: Bearer <access_token>`. Errors return `{"detail": "..."}` with a human-readable message.
 
@@ -109,7 +110,7 @@ Issue transition rules: `reported → under_review|confirmed`, `under_review →
 Staff stale follow-up drafts (Task #57):
 - `GET /api/issues/stale-drafts?days=7` — staff-only read-only check returning unresolved issues untouched for `days`+ days with deterministic `draft_message` suggestions (`source: "rules"`).
 - `POST /api/issues/{issue_id}/nudge` — staff-only approval endpoint recording `{ "message": "..." }` into `issue_history` and sending a privacy-safe inbox alert when assigned to another staff member.
-- `POST /api/issues/{issue_id}/nudge/polish` â€” staff-only. A clearer, more polite version of a staff follow-up note `{ "message" }`. Returns `{text, source, model}`. Nothing is sent or recorded, and the staff member still approves the nudge separately. Without a cloud key: 503.
+- `POST /api/issues/{issue_id}/nudge/polish` — staff-only. A clearer, more polite version of a staff follow-up note `{ "message" }`. Returns `{text, source, model}`. Nothing is sent or recorded, and the staff member still approves the nudge separately. Without a cloud key: 503.
 
 Voice / plain-language route planning:
 - `POST /api/routing/describe` — accepts `{ "text": "...", "origin": [lat, lng], "origin_label": "..." }` (optional `origin` when the user asks to start from their current GPS location). Returns schema-checked `RoutePlanResult` from the A* router plus the cloud AI's `[T1]`-cited explanation.

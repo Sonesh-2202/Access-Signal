@@ -53,7 +53,7 @@ def test_create_report_opens_issue_and_scores(client, user_headers, manager_head
 
 def test_report_validation(client, user_headers):
     assert _create(client, user_headers, category="sidewalk", subcategory="blocked_ramp").status_code == 422
-    assert _create(client, user_headers, lat=40.80, lng=-73.95).status_code == 422  # outside service area
+    assert _create(client, user_headers, lat=91.0, lng=-73.95).status_code == 422  # not a valid latitude
     assert _create(client, user_headers, description="   ").status_code == 422
     assert client.post("/api/reports", json={**UNION, "category": "other", "subcategory": "other",
                                              "description": "x"}).status_code == 401
