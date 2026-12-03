@@ -10,10 +10,10 @@ Reset first: `python -m scripts.seed_demo --reset`.
 
 1. **Home (30 s).** The hero card is the live NYU Langone ramp report: three independent reporters, confidence 64, every factor explained. Scroll to the route table: the walking route crosses the missing curb cut at Union Square, the wheelchair route doesn't.
 2. **Map (45 s).** Toggle *List only* to show the accessible alternative. Turn on *Data gaps*: the Lower East Side is empty. Toggle 3D.
-3. **Report (90 s).** Sign in as Priya. Pin a point, record a voice note or type a description, press *Draft this report* or *Suggest category*. With a cloud key set, the badge says *Cloud AI (Nebius)*; otherwise *Keyword rules, AI offline*. Step 4 shows the duplicate check. Submit.
-4. **Proximity alert (45 s).** Sign in as Priya. In Settings, turn on *Alerts near me* at 250 m and allow location (or use a demo point). Open Home: *Near you now* lists the Union Square ramp report with its distance. Then show the inbox: the nearby barrier and the Herald Square elevator outage, each one alert with no address or report text in it. Nothing here uses AI, and the same check runs on a schedule.
+3. **Report (90 s).** Sign in as the judge account. Pin a point, record a voice note or type a description, press *Draft this report* or *Suggest category*. With a cloud key set, the badge says *Cloud AI (Nebius)*; otherwise *Keyword rules, AI offline*. Step 4 shows the duplicate check. Submit.
+4. **Proximity alert (45 s).** Still signed in, open Settings,, turn on *Alerts near me* at 250 m and allow location (or use a demo point). Open Home: *Near you now* lists the Union Square ramp report with its distance. Then show the inbox: the nearby barrier and the Herald Square elevator outage, each one alert with no address or report text in it. Nothing here uses AI, and the same check runs on a schedule.
 5. **Route (45 s).** Open the Union Square route. Switch profiles: Walking passes 1 reported issue; Wheelchair avoids it at +170 m and explains why.
-6. **Staff (60 s).** Sign in as Dana. The pipeline shows the queue. Open the Herald Square elevator outage (in progress, assigned to MTA) and show the audit trail, with each change tied to a person.
+6. **Staff (60 s).** Open the dashboard (the judge account has the admin role). The pipeline shows the queue. Open the Herald Square elevator outage (in progress, assigned to MTA) and show the audit trail, with each change tied to a person.
 7. **Grand Central (30 s).** Place profile: ramp marked working, awaiting reverification, with the full timeline. The 3D schematic shows feature status.
 
 ## What judges should notice

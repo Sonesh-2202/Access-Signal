@@ -4,7 +4,8 @@ import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
-const PASSWORD = 'Signal-demo-2026'
+const JUDGE = 'judge1@example.com'
+const PASSWORD = 'judge1234'
 
 /** Path prefix of the site under test, e.g. /Access-Signal on GitHub Pages ('' locally). */
 const BASE_PATH = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:5180').pathname.replace(/\/+$/, '')
@@ -74,7 +75,7 @@ test('wheelchair route avoids the Union Square curb cut', async ({ page }) => {
 })
 
 test('community member files a report end to end', async ({ page }) => {
-  await signIn(page, 'priya.raman@example.org', '/report?lat=40.74800&lng=-73.98570')
+  await signIn(page, JUDGE, '/report?lat=40.74800&lng=-73.98570')
   await expect(page.getByRole('heading', { name: 'Where is the barrier?' })).toBeVisible()
   await page.getByRole('button', { name: 'Continue' }).click()
 
@@ -93,7 +94,7 @@ test('community member files a report end to end', async ({ page }) => {
 })
 
 test('manager moves an issue through review', async ({ page }) => {
-  await signIn(page, 'dana.whitfield@city.example.org', '/dashboard')
+  await signIn(page, JUDGE, '/dashboard')
   await expect(page.getByRole('heading', { name: 'Issue queue' })).toBeVisible()
   await page.getByRole('button', { name: /Reported/ }).first().click()
   const first = page.getByRole('table').getByRole('link').first()
@@ -106,7 +107,13 @@ test('manager moves an issue through review', async ({ page }) => {
 })
 
 test('staff pages are closed to community accounts', async ({ page }) => {
-  await signIn(page, 'priya.raman@example.org', '/dashboard')
+  await go(page, '/register?next=%2Fdashboard')
+  await page.getByLabel('Display name').fill('E2E Walker')
+  await page.getByLabel('Email').fill(`e2e-${Date.now()}@example.com`)
+  await page.getByLabel('Password').fill('Walker-e2e-2026')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.waitForURL((u) => u.pathname === BASE_PATH + '/dashboard')
   await expect(page.getByText('This area is for infrastructure staff')).toBeVisible()
 })
 
@@ -115,7 +122,7 @@ test.describe('390 px phone', () => {
   test.beforeEach(({ isMobile }) => test.skip(!isMobile, 'phone layout checks run in the mobile project'))
 
   test('report location step leads with search and "Use my location", not the map', async ({ page }) => {
-    await signIn(page, 'priya.raman@example.org', '/report')
+    await signIn(page, JUDGE, '/report')
     await expect(page.getByRole('heading', { name: 'Where is the barrier?' })).toBeVisible()
     const search = page.getByRole('combobox', { name: 'Address or place' })
     const locate = page.getByRole('button', { name: 'Use my location' })

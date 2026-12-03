@@ -13,10 +13,7 @@ function safeNext(next: string | null): string {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/'
 }
 
-const DEMO = [
-  { email: 'priya.raman@example.org', who: 'Community member (wheelchair user)' },
-  { email: 'dana.whitfield@city.example.org', who: 'Infrastructure manager, DOT liaison' },
-]
+const JUDGE = { email: 'judge1@example.com', password: 'judge1234' }
 
 function AuthShell({ title, lede, children, aside }: { title: string; lede: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
@@ -62,28 +59,22 @@ export function LoginPage() {
       lede="You need an account to file reports, so that each one can be followed up and weighed by the reporter's track record."
       aside={
         <div className="border-l border-hair pl-3">
-          <p className="meta">Demo accounts</p>
+          <p className="meta">Judge account</p>
           <p className="mt-1 text-sm text-muted">
-            This build runs with seeded demo data. Every demo account uses the password{' '}
-            <code className="font-mono text-ink">Signal-demo-2026</code>.
+            Sign in as <code className="font-mono text-ink">{JUDGE.email}</code> with the password{' '}
+            <code className="font-mono text-ink">{JUDGE.password}</code>. It can file reports and open the staff dashboard.
           </p>
-          <ul className="mt-2 flex flex-col">
-            {DEMO.map((d) => (
-              <li key={d.email} className="border-t border-hair py-1">
-                <button
-                  type="button"
-                  className="min-h-touch text-left text-sm"
-                  onClick={() => {
-                    setEmail(d.email)
-                    setPassword('Signal-demo-2026')
-                  }}
-                >
-                  <span className="block font-medium underline decoration-rule underline-offset-[3px]">{d.email}</span>
-                  <span className="block text-muted">{d.who}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <button
+            type="button"
+            className="mt-1 min-h-touch text-left text-sm font-medium underline decoration-rule underline-offset-[3px]"
+            onClick={() => {
+              setEmail(JUDGE.email)
+              setPassword(JUDGE.password)
+            }}
+          >
+            Fill in the judge account
+          </button>
+
         </div>
       }
     >

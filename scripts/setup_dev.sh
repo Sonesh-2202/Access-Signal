@@ -18,5 +18,5 @@ cat <<'EOF'
 Setup complete. In two terminals:
   cd backend && .venv/bin/uvicorn app.main:app --port 8000
   cd frontend && npm run dev
-Open http://localhost:5173  (demo password: Signal-demo-2026)
+Open http://localhost:5173  (sign in: judge1@example.com / judge1234)
 EOF

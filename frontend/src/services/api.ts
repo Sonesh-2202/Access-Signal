@@ -1,6 +1,5 @@
 import { beginWaking, configureWake, isDemo, markDemo, markLive, useDataSource, whenAwake } from '@/stores/dataSource'
 import { readRefreshToken, useAuth } from '@/stores/auth'
-import * as local from './mockApi'
 import type {
   AssistantReply,
   BriefingReply,
@@ -123,10 +122,17 @@ function isOutage(e: unknown): boolean {
  * timeout) answers from the local Manhattan dataset instead and flips the session into
  * demo mode. Client errors such as 404 or 422 are real answers and are rethrown.
  */
-async function withFallback<T>(live: () => Promise<T>, local: () => T, label: string): Promise<T> {
-  const fromLocal = () => {
+type LocalApi = typeof import('./mockApi')
+let localApi: Promise<LocalApi> | null = null
+/** The local dataset is loaded on first use, so it stays out of the initial bundle. */
+function mock<T>(pick: (m: LocalApi) => T): () => Promise<T> {
+  return () => (localApi ??= import('./mockApi')).then(pick)
+}
+
+async function withFallback<T>(live: () => Promise<T>, local: () => T | Promise<T>, label: string): Promise<T> {
+  const fromLocal = async () => {
     try {
-      return local()
+      return await local()
     } catch (e) {
       throw new ApiError((e as { status?: number }).status ?? 500, (e as Error).message)
     }
@@ -188,7 +194,7 @@ export function resetDataSourceProbe() {
   clearApiCache()
 }
 
-async function runLive<T>(live: () => Promise<T>, fromLocal: () => T, label: string): Promise<T> {
+async function runLive<T>(live: () => Promise<T>, fromLocal: () => Promise<T>, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const timeout = new Promise<never>((_, reject) => {
@@ -320,8 +326,8 @@ export const api = {
   me: () => request<User>('GET', '/api/auth/me'),
 
   // meta
-  taxonomy: () => cachedRead('taxonomy', 300_000, () => withFallback(() => request<Taxonomy>('GET', '/api/meta/taxonomy'), local.taxonomy, 'taxonomy')),
-  aiStatus: () => cachedRead('aiStatus', 60_000, () => withFallback(() => request<AIStatus>('GET', '/api/meta/ai-status'), local.aiStatus, 'ai-status')),
+  taxonomy: () => cachedRead('taxonomy', 300_000, () => withFallback(() => request<Taxonomy>('GET', '/api/meta/taxonomy'), mock((m) => m.taxonomy()), 'taxonomy')),
+  aiStatus: () => cachedRead('aiStatus', 60_000, () => withFallback(() => request<AIStatus>('GET', '/api/meta/ai-status'), mock((m) => m.aiStatus()), 'ai-status')),
 
   // evidence
   uploadEvidence: (file: Blob, filename: string, extra: { transcription?: string; alt_text?: string } = {}) => {
@@ -343,15 +349,15 @@ export const api = {
     return res
   },
   reports: (query: Query, signal?: AbortSignal) =>
-    withFallback(() => request<ReportPage>('GET', '/api/reports', { query, signal }), () => local.reports(query), 'reports'),
+    withFallback(() => request<ReportPage>('GET', '/api/reports', { query, signal }), mock((m) => m.reports(query)), 'reports'),
   reportsGeoJSON: (query: Query) =>
-    withFallback(() => request<GeoJSON.FeatureCollection>('GET', '/api/reports/geojson', { query }), () => local.reportsGeoJSON(query), 'reports'),
+    withFallback(() => request<GeoJSON.FeatureCollection>('GET', '/api/reports/geojson', { query }), mock((m) => m.reportsGeoJSON(query)), 'reports'),
   report: (id: string) =>
-    cachedRead(`report:${id}`, 20_000, () => withFallback(() => request<ReportDetail>('GET', `/api/reports/${id}`), () => local.report(id), 'report')),
+    cachedRead(`report:${id}`, 20_000, () => withFallback(() => request<ReportDetail>('GET', `/api/reports/${id}`), mock((m) => m.report(id)), 'report')),
   verifyReport: async (id: string, still_present: boolean, note?: string) => {
     const res = await withFallback(
       () => request<ReportDetail>('POST', `/api/reports/${id}/verify`, { body: { still_present, note } }),
-      () => local.verifyReport(id, still_present),
+      mock((m) => m.verifyReport(id, still_present)),
       'verify',
     )
     clearApiCache()
@@ -365,16 +371,16 @@ export const api = {
   // places
   places: (query: Query, signal?: AbortSignal) =>
     signal
-      ? withFallback(() => request<PlaceSummary[]>('GET', '/api/places', { query, signal }), () => local.places(query), 'places')
-      : cachedRead(`places:${qs(query)}`, 30_000, () => withFallback(() => request<PlaceSummary[]>('GET', '/api/places', { query }), () => local.places(query), 'places')),
-  placeTypes: () => cachedRead('placeTypes', 300_000, () => withFallback(() => request<{ type: string; count: number }[]>('GET', '/api/places/types'), local.placeTypes, 'places')),
-  place: (id: string) => cachedRead(`place:${id}`, 20_000, () => withFallback(() => request<PlaceDetail>('GET', `/api/places/${id}`), () => local.place(id), 'place')),
+      ? withFallback(() => request<PlaceSummary[]>('GET', '/api/places', { query, signal }), mock((m) => m.places(query)), 'places')
+      : cachedRead(`places:${qs(query)}`, 30_000, () => withFallback(() => request<PlaceSummary[]>('GET', '/api/places', { query }), mock((m) => m.places(query)), 'places')),
+  placeTypes: () => cachedRead('placeTypes', 300_000, () => withFallback(() => request<{ type: string; count: number }[]>('GET', '/api/places/types'), mock((m) => m.placeTypes()), 'places')),
+  place: (id: string) => cachedRead(`place:${id}`, 20_000, () => withFallback(() => request<PlaceDetail>('GET', `/api/places/${id}`), mock((m) => m.place(id)), 'place')),
 
   // routing
   route: (origin: [number, number], destination: [number, number], profile: Profile, avoid_unknown: boolean, prefer_reliable = false) =>
     withFallback(
       () => request<RouteResponse>('POST', '/api/routing/route', { body: { origin, destination, profile, avoid_unknown, alternatives: 2, prefer_reliable } }),
-      () => local.route(origin, destination, profile, avoid_unknown),
+      mock((m) => m.route(origin, destination, profile, avoid_unknown)),
       'routing',
     ),
 
@@ -394,28 +400,28 @@ export const api = {
   },
 
   // analytics
-  overview: () => cachedRead('overview', 20_000, () => withFallback(() => request<Overview>('GET', '/api/analytics/overview'), local.overview, 'analytics')),
+  overview: () => cachedRead('overview', 20_000, () => withFallback(() => request<Overview>('GET', '/api/analytics/overview'), mock((m) => m.overview()), 'analytics')),
   trends: (weeks = 12) =>
     withFallback(
       () => request<{ weeks: string[]; reported: number[]; resolved: number[]; by_category: Record<string, number[]> }>('GET', '/api/analytics/trends', { query: { weeks } }),
-      local.trends,
+      mock((m) => m.trends()),
       'analytics',
     ),
   categories: () =>
     withFallback(
       () => request<{ category: string; label: string; total: number; open: number; mean_severity: number }[]>('GET', '/api/analytics/categories'),
-      local.categories,
+      mock((m) => m.categories()),
       'analytics',
     ),
-  resolution: () => withFallback(() => request<Resolution>('GET', '/api/analytics/resolution'), local.resolution, 'analytics'),
-  heat: () => withFallback(() => request<GeoJSON.FeatureCollection>('GET', '/api/analytics/heat'), local.heat, 'analytics'),
+  resolution: () => withFallback(() => request<Resolution>('GET', '/api/analytics/resolution'), mock((m) => m.resolution()), 'analytics'),
+  heat: () => withFallback(() => request<GeoJSON.FeatureCollection>('GET', '/api/analytics/heat'), mock((m) => m.heat()), 'analytics'),
   coverage: () =>
     withFallback(
       () => request<GeoJSON.FeatureCollection & { summary: { cells: number; cells_without_data: number } }>('GET', '/api/analytics/coverage'),
-      local.coverage,
+      mock((m) => m.coverage()),
       'analytics',
     ),
-  hotspots: () => withFallback(() => request<Hotspot[]>('GET', '/api/analytics/hotspots'), local.hotspots, 'analytics'),
+  hotspots: () => withFallback(() => request<Hotspot[]>('GET', '/api/analytics/hotspots'), mock((m) => m.hotspots()), 'analytics'),
   recalcHotspots: () => request<Hotspot[]>('POST', '/api/analytics/hotspots/recalculate'),
 
   // accessible rides (AI-3). The list is public and works offline (empty in the demo). A draft is a preview; nothing is sent.

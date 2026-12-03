@@ -1,5 +1,5 @@
 # One-off job: create the schema and load the demo data (routing graph, places,
-# demo accounts) into the hosted Supabase database, and make sure the private
+# judge account) into the hosted Supabase database, and make sure the private
 # evidence bucket exists. Safe to re-run: seeding is skipped when data is present.
 #
 # Repository secrets (Settings > Secrets and variables > Actions > Secrets):

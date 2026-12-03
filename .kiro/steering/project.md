@@ -19,7 +19,7 @@ AccessSignal reports and routes around physical accessibility barriers in Manhat
 
 ## Security and data
 - Never commit `.env`, keys, or database files. `.kiro/` must stay out of `.gitignore`; the hackathon rules require it at the repo root.
-- Demo passwords are public on purpose and exist only in the disposable demo database.
+- The judge account (`judge1@example.com`) is the only sign-in. Its password is public on purpose and exists only in the disposable demo database. Seeded personas cannot sign in.
 - Evidence photos have EXIF stripped before storage. Push and alert text carries no addresses, names, or report text.
 
 ## Working agreement

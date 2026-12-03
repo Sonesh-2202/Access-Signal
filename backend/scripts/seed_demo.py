@@ -8,13 +8,12 @@ database empty and the next run starts clean; a completed run is detected and
 skipped. Run it once per database as a one-off job (locally, or the
 "Seed hosted database" GitHub Actions workflow for Supabase), never on boot.
 
-Demo accounts share the password in DEMO_PASSWORD (default below). They are meant
-for local demos and the public hackathon demo, where the credentials are published
-on purpose and the data is disposable. Never run this against a database with real users."""
+The sample reporters and staff have no usable password. The only sign-in is the judge
+account (JUDGE_EMAIL / JUDGE_PASSWORD, see app/services/accounts.py), whose credentials are
+published on purpose. Never run this against a database with real users."""
 
 import argparse
 import json
-import os
 import random
 import sys
 import uuid
@@ -27,10 +26,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.database import Base, SessionLocal, engine, init_db  # noqa: E402
-from app.core.security import hash_password  # noqa: E402
 from app.domain.taxonomy import CATEGORIES, priority_for_severity, subcategory_info  # noqa: E402
 from app.models import Evidence, Issue, IssueHistory, PathEdge, Place, Report, User  # noqa: E402
 from app.services import places as place_service  # noqa: E402
+from app.services.accounts import NO_LOGIN, ensure_judge_account  # noqa: E402
 from app.services.intelligence.confidence import refresh_confidence  # noqa: E402
 from app.services.intelligence.hotspots import recalculate_hotspots  # noqa: E402
 from app.services.routing.costs import base_cost  # noqa: E402
@@ -38,7 +37,6 @@ from app.services.routing.engine import reset_graph  # noqa: E402
 from app.utils.geo import haversine_m, in_service_area  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "Signal-demo-2026")
 NOW = datetime.now(UTC)
 rng = random.Random(20261116)
 
@@ -481,10 +479,9 @@ def main() -> int:
             return 0
         print("Seeding users...")
         handles = ["admin", "dana", "marcus", "priya", "tomas", "june", "eli", "ana", "kwame", "rosa"]
-        pw = hash_password(DEMO_PASSWORD)
         users = {}
         for h, (email, name, role) in zip(handles, USERS, strict=True):
-            users[h] = User(email=email, display_name=name, role=role, password_hash=pw, created_at=ago(120))
+            users[h] = User(email=email, display_name=name, role=role, password_hash=NO_LOGIN, created_at=ago(120))
             db.add(users[h])
         db.flush()
         print("Loading routing graph...")
@@ -511,8 +508,9 @@ def main() -> int:
         print("Calculating hotspots...")
         hs = recalculate_hotspots(db)
         print(f"Done: {len(reports)} reports, {len(hs)} hotspots.")
-        print(f"Demo accounts use password: {DEMO_PASSWORD}")
-        print("  community: priya.raman@example.org   manager: dana.whitfield@city.example.org")
+        ensure_judge_account(db)
+        s = get_settings()
+        print(f"Sign in as {s.judge_email} / {s.judge_password}")
     finally:
         db.close()
     return 0

@@ -27,12 +27,3 @@ export function TableRowSkeleton({ cols = 6 }: { cols?: number }) {
     </tr>
   )
 }
-
-export function LoadingRegion({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">{label}</span>
-      {children}
-    </div>
-  )
-}

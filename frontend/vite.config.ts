@@ -30,7 +30,8 @@ export default defineConfig({
           maplibre: ['maplibre-gl'],
           react: ['react', 'react-dom', 'react-router-dom'],
           motion: ['framer-motion'],
-          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
+          // three.js is left to Rollup: a manual chunk here also captured shared deps
+          // (zustand), which made every page preload ~850 kB of 3D code.
         },
       },
     },

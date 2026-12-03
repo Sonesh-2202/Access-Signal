@@ -14,11 +14,20 @@ from app.api.routes import alerts, analytics, assistant, auth, evidence, issues,
 from app.core.config import get_settings
 from app.core.database import SessionLocal, init_db
 from app.models import PathEdge
+from app.services.accounts import ensure_judge_account
 from app.services.ai.classifier import log_startup_status
 from app.services.routing.engine import load_graph
 from app.services.storage import get_storage
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+
+def _ensure_judge() -> None:
+    try:
+        with SessionLocal() as db:
+            ensure_judge_account(db)
+    except Exception:
+        logging.getLogger(__name__).warning("Judge account check skipped (database not ready?)", exc_info=True)
 
 
 def _warm_graph_bg() -> None:
@@ -37,6 +46,7 @@ async def lifespan(_: FastAPI):
     get_storage()
     log_startup_status()
     if "PYTEST_CURRENT_TEST" not in os.environ:
+        _ensure_judge()
         threading.Thread(target=_warm_graph_bg, daemon=True).start()
     yield
 

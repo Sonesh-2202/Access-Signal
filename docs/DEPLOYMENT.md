@@ -23,20 +23,19 @@ About five minutes. Open the demo URL on a laptop or phone.
 
 > **The first load may show "Demo server waking up — retrying…".** The free API host sleeps after 15 minutes without traffic and takes about a minute to start. The pages show the bundled demo data meanwhile, and switch to live data by themselves when the server answers. Signing in waits for it.
 
-Demo accounts all use the password **`Signal-demo-2026`**. These credentials are public on purpose; the demo database is disposable and reset between sessions.
+Sign in with the judge account. The credentials are public on purpose; the demo database is disposable and reset between sessions.
 
-| Account | Role |
-|---|---|
-| `priya.raman@example.org` | Community member, wheelchair user |
-| `dana.whitfield@city.example.org` | Infrastructure manager (DOT liaison) |
-| `marcus.oyelaran@city.example.org` | Infrastructure manager (MTA accessibility) |
-| `admin@city.example.org` | Admin |
+| Email | Password | Role |
+|---|---|---|
+| `judge1@example.com` | `judge1234` | Admin: files reports and opens the staff dashboard |
+
+The API creates this account on startup if it is missing. The other people named in the sample data are report authors only and cannot sign in.
 
 1. **Home.** The most corroborated open report, its confidence breakdown, and a walking-versus-wheelchair route comparison.
 2. **Plan a route.** Open *Plan a route*, pick the wheelchair profile. The route avoids the missing curb cut at Union Square and says what that costs: *"Avoids 1 reported barrier … 170 m longer"*.
-3. **File a report** as Priya. On a phone, use *Use my location* or the address search; dragging the pin is optional. Add a photo, then *Suggest category*. The badge says which model answered, for example *Cloud AI (Nebius)*, and the model name. *Draft this report* offers a preview you can accept or discard.
+3. **File a report** as the judge. On a phone, use *Use my location* or the address search; dragging the pin is optional. Add a photo, then *Suggest category*. The badge says which model answered, for example *Cloud AI (Nebius)*, and the model name. *Draft this report* offers a preview you can accept or discard.
 4. **Turn on alerts near me.** In Settings, switch on *Alerts near me* and allow location. Open the home page and press *Check near me*: open barriers and out-of-service features within 250 m are listed with their distance. The inbox shows the same alerts.
-5. **Manager workflow** as Dana. *Dashboard* shows the priority queue. Open an issue, move it to *Under review*, add a note, and see it in the audit trail.
+5. **Manager workflow.** *Dashboard* shows the priority queue. Open an issue, move it to *Under review*, add a note, and see it in the audit trail.
 
 The demo files real reports. Ask the owner to reseed afterwards (see [Reset the demo](#reset-the-demo)).
 
@@ -86,7 +85,7 @@ In GitHub: **Settings → Secrets and variables → Actions → Secrets**, add `
 
 - creates the private `evidence` bucket (`scripts/supabase_setup.py`, idempotent),
 - runs Alembic migrations,
-- loads the routing graph (24,527 edges), 918 places, the demo narrative and the demo accounts.
+- loads the routing graph (24,527 edges), 918 places, the demo narrative and the judge account.
 
 Seeding runs in one transaction and skips itself when data exists, so re-running is safe. It never runs on boot. Locally the same thing is:
 
@@ -159,6 +158,7 @@ All of these are platform environment variables. Nothing secret is committed; `.
 | `SIGNED_URL_TTL_SECONDS` | optional | default 300 |
 | `CORS_ORIGINS` | Render | Pages origin plus localhost dev origins |
 | `TRUSTED_PROXY_HOPS` | Render | `1`; see [Known limits](#known-limits) |
+| `JUDGE_EMAIL`, `JUDGE_PASSWORD` | optional | judge sign-in created on startup; defaults `judge1@example.com` / `judge1234` |
 | `CLASSIFY_RATE_LIMIT_PER_MINUTE`, `CLASSIFY_MAX_BODY_BYTES` | optional | classification limits |
 | `TEXT_AI_RATE_LIMIT_PER_MINUTE`, `TEXT_AI_MAX_TOKENS`, `TEXT_AI_TEMPERATURE`, `TEXT_AI_MAX_BODY_BYTES` | optional | Limits for route descriptions and translations |
 | `VITE_API_BASE` | GitHub variable | API origin baked into the frontend build |

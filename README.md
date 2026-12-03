@@ -191,17 +191,15 @@ Open **http://localhost:5173**. On macOS or Linux, run `scripts/setup_dev.sh`.
 > If port 5173 is already in use, run `npx vite --port 5180` in `frontend/` and open http://localhost:5180.
 
 <details>
-<summary><b>Demo accounts</b> (all use the password <code>Signal-demo-2026</code>)</summary>
+<summary><b>Judge account</b> (<code>judge1@example.com</code> / <code>judge1234</code>)</summary>
 
 <br>
 
-| Account | Role | What to see |
-|---|---|---|
-| `priya.raman@example.org` | Community member, wheelchair user | Filing reports, routing |
-| `dana.whitfield@city.example.org` | Infrastructure manager, DOT liaison | Issue queue and workflow |
-| `marcus.oyelaran@city.example.org` | Infrastructure manager, MTA accessibility | Station elevator outage |
-| `admin@city.example.org` | Admin | Everything |
+| Email | Password | Role | What to see |
+|---|---|---|---|
+| `judge1@example.com` | `judge1234` | Admin | Filing reports, routing, the staff issue queue and workflow |
 
+The API creates this account on startup if it is missing, locally and on the hosted demo. The other people named in the sample data are report authors only and cannot sign in.
 The seed data is a five-part Manhattan story: a blocked hospital ramp with three corroborating reports, a subway elevator outage, a missing curb cut at Union Square, a resolved fix at Grand Central awaiting reverification, and an unmapped block on Orchard Street.
 
 Reset at any time:

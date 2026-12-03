@@ -2,7 +2,6 @@
 schema-checked intent. The server resolves place names from the places table and runs the real router.
 The model never supplies coordinates. Everything here uses the local fake OpenAI server."""
 
-import logging
 
 import pytest
 from pydantic import ValidationError

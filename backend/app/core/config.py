@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
     auth_rate_limit_per_minute: int = 10
+    # Judge sign-in, created on startup if missing (app/services/accounts.py). Public on purpose.
+    judge_email: str = "judge1@example.com"
+    judge_password: str = "judge1234"
 
     # AI. Cloud models only. Tiers: the server keys below in AI_CLOUD_ORDER (Nebius by default),
     # then keyword rules as the last resort.

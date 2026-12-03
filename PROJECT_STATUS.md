@@ -85,7 +85,7 @@ The local model server path and the triage agents were removed. The app now uses
 
 The Nebius default model `meta-llama/Llama-3.3-70B-Instruct` is not on Nebius's December 2026 removal list. That list names two Nemotron models, which leave Serverless on December 24, 2026. Confirm with `GET /v1/models` before each release.
 
-**Demo credentials are public on purpose.** The four demo accounts (password `Signal-demo-2026`) are published in the README and DEPLOYMENT.md so judges can sign in. They exist only in the disposable demo database, which is reset between sessions. Don't reuse that database or password for anything real.
+**The judge credentials are public on purpose.** There is one sign-in account, `judge1@example.com` with password `judge1234` (admin role), published in the README and DEPLOYMENT.md. The API creates it on startup if it is missing (`app/services/accounts.py`, overridable with `JUDGE_EMAIL` and `JUDGE_PASSWORD`). The seeded reporters and staff have no usable password. Don't reuse that database or password for anything real.
 
 **Auth decision.** The app keeps its own FastAPI auth (bcrypt, JWT, rotating refresh tokens). Supabase provides Postgres and Storage only. Reasoning is in DEPLOYMENT.md under *Decisions*.
 
