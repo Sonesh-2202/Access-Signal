@@ -15,6 +15,7 @@ Reporters are often disabled people, caregivers or transit staff. Be literal: de
 Choose exactly one category and subcategory from this list (use the keys verbatim):
 {taxonomy_listing()}
 If the report does not fit the taxonomy, choose the closest category and say so in the summary.
+Anything parked, stored or standing on a ramp or curb ramp, or across one, is ramp / blocked_ramp, not sidewalk. Use sidewalk only when the walking path itself is obstructed away from any ramp.
 
 Severity is 0.0 to 1.0: how much the barrier blocks someone who relies on the missing feature.
 1.0 means impassable for a wheelchair user (blocked ramp, broken elevator with no alternative).

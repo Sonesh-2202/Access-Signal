@@ -2,12 +2,11 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ReportAssistant } from '@/components/reports/ReportAssistant'
 import { DescribeRoute } from '@/components/routing/DescribeRoute'
 import { api } from '@/services/api'
 import { useAuth } from '@/stores/auth'
 import { axeViolations } from '@/test/a11y'
-import type { AssistantReply, DescribeReply, ReportAssistReply, RoutePlanResult } from '@/types'
+import type { AssistantReply, DescribeReply, RoutePlanResult } from '@/types'
 import { AssistantPanel } from './AssistantPanel'
 
 vi.mock('@/services/api', async (importOriginal) => {
@@ -17,14 +16,12 @@ vi.mock('@/services/api', async (importOriginal) => {
     api: {
       ...actual.api,
       askAssistant: vi.fn(),
-      reportAssist: vi.fn(),
       describeRoute: vi.fn(),
     },
   }
 })
 
 const askAssistant = vi.mocked(api.askAssistant)
-const reportAssist = vi.mocked(api.reportAssist)
 const describeRoute = vi.mocked(api.describeRoute)
 const USER = { id: 'u1', email: 'a@example.org', display_name: 'Alex', role: 'user' as const, created_at: '2026-01-01T00:00:00Z' }
 
@@ -60,7 +57,6 @@ const PLANNED_REPLY: DescribeReply = { ...CHOICE_REPLY, answer: 'The walk is sho
 
 beforeEach(() => {
   askAssistant.mockReset()
-  reportAssist.mockReset()
   describeRoute.mockReset()
   useAuth.setState({ user: USER, accessToken: 't' })
 })
@@ -88,27 +84,6 @@ describe('planning assistant', () => {
   it('has no axe violations', async () => {
     const { container } = render(<MemoryRouter><AssistantPanel /></MemoryRouter>)
     expect(await axeViolations(container)).toEqual([])
-  })
-})
-
-describe('report intake assistant', () => {
-  it('fills the description only when the reporter accepts the draft', async () => {
-    const reply: ReportAssistReply = {
-      reply: 'Please review this draft before filing.',
-      draft: 'The curb ramp on the north side is blocked by a parked delivery truck.',
-      source: 'nebius',
-      model: 'test-model',
-    }
-    reportAssist.mockResolvedValue(reply)
-    const onUseDraft = vi.fn()
-    const user = userEvent.setup()
-    render(<ReportAssistant onUseDraft={onUseDraft} />)
-    await user.type(screen.getByLabelText('Your answer to the assistant'), 'curb ramp, truck parked across it')
-    await user.click(screen.getByRole('button', { name: 'Send to assistant' }))
-    expect(await screen.findByText(reply.draft!)).toBeInTheDocument()
-    expect(onUseDraft).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Use this description' }))
-    expect(onUseDraft).toHaveBeenCalledWith(reply.draft)
   })
 })
 

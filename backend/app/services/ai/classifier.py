@@ -35,7 +35,7 @@ _RULES: list[tuple[str, str, tuple[str, ...]]] = [
     ("transit", "station_elevator_outage", ("station elevator", "subway elevator", "elevator at the station", "platform elevator", "mta elevator")),
     ("elevator", "out_of_service", ("elevator out", "elevator broken", "lift broken", "out of service", "out of order", "elevator not working", "elevator down")),
     ("elevator", "no_elevator", ("no elevator", "no lift", "stairs only")),
-    ("ramp", "blocked_ramp", ("ramp blocked", "blocked ramp", "blocking the ramp", "parked on the ramp", "truck on ramp", "ramp obstructed", "delivery truck")),
+    ("ramp", "blocked_ramp", ("ramp blocked", "blocked ramp", "blocking the ramp", "parked on the ramp", "parked across the ramp", "parked across the curb ramp", "truck on ramp", "ramp obstructed", "delivery truck")),
     ("ramp", "steep_ramp", ("steep ramp", "ramp too steep", "ramp is steep")),
     ("ramp", "damaged_ramp", ("ramp cracked", "damaged ramp", "broken ramp")),
     ("ramp", "missing_handrail", ("no handrail", "missing handrail", "handrail missing")),
@@ -115,6 +115,9 @@ class ProviderChain:
         }
 
     def classify(self, text: str, images: list[ImageInput]) -> Classification:
+        if not text.strip():
+            # The cloud model reads text only, so with no words it would answer "other" at 0%. Skip the call.
+            return no_text_result()
         reasons: list[str] = []
         for p in self.providers:
             if not p.status()["available"]:
@@ -137,6 +140,16 @@ class ProviderChain:
         if reasons:
             result.fallback_reason = "; ".join(reasons)
         return result
+
+
+def no_text_result() -> Classification:
+    info = subcategory_info("other", "other")
+    return Classification(
+        category="other", subcategory="other", severity=info["severity"],
+        summary="Add one sentence about the barrier to get a suggestion.",
+        detected_features=[], confidence=0.0, source="heuristic", model=None,
+        fallback_reason="No written description. The text model cannot read photos, so no suggestion was made.",
+    )
 
 
 def build_chain(s: Settings) -> ProviderChain:

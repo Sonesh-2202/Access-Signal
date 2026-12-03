@@ -132,17 +132,6 @@ export interface RoutePlanResult {
 
 /* ------------------------------------------------------------------ AI assistants (read-only) */
 export type AssistantSource = CloudProvider | null
-export interface ReportAssistTurn {
-  role: 'user' | 'assistant'
-  content: string
-}
-export interface ReportAssistReply {
-  reply: string
-  /** A draft description for the reporter to accept or edit. Nothing is filed. */
-  draft: string | null
-  source: AssistantSource
-  model: string | null
-}
 export interface BriefingReply {
   text: string
   source: AssistantSource

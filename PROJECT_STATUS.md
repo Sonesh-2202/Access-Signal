@@ -93,6 +93,7 @@ The local model server path and the triage agents were removed. The app now uses
 | 63 | Text encoding and console errors | Done, verified (scan, browser) | Double-encoded characters fixed in the report form; every tracked text file scanned. Edge sweep of public and signed-in pages logged no console errors |
 | 64 | Hero scene detail | Done, verified (browser at 1440 and 390 px) | Facade grids, shopfronts, setbacks, water tanks, rooftop plant, trees, street lights, parked cars, stop bars. Labels stay inside the canvas on phones |
 | 65 | Kiro specs | Done | Four specs in `.kiro/specs` with requirements, design and tasks |
+| 67 | Report drafting | Done, verified (tests, live model, browser) | One sentence is required, then the category is suggested once on the category step. No question assistant. Photo-only reports skip the model. Flash models only (MiniMax by default). A ramp blocked by a vehicle is classified as ramp, verified on the live model |
 | 66 | Reports list speed | Done, verified (tests, browser) | One SQL statement per page (was four). Last first page painted from memory and refreshed. Reports link and row details prefetch on hover. Local cold open about 70 ms; hosted time depends on the Render and Supabase round trip |
 
 The Nebius default model `MiniMaxAI/MiniMax-M3.1-Flash` is not on Nebius's December 2026 removal list. That list names two Nemotron models, which leave Serverless on December 24, 2026. Confirm with `GET /v1/models` before each release.

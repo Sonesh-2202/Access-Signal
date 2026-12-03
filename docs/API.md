@@ -48,7 +48,6 @@ Authenticated endpoints take `Authorization: Bearer <access_token>`. Errors retu
 | POST | `/api/rides/draft` | – | A fixed dispatcher message `{pickup, dropoff, barrier, passengers}` for review. Returns `{text, source: template, preview: true, label}`. No AI; writes nothing |
 | GET | `/api/places/{id}/preflight` | – | Good / Caution / Blocked with tagged reasons, sources and screen-reader text. Rules only |
 | POST | `/api/reports/translate` | user, rate limited | Translation draft `{text, target}` returns `{original, translation, target, source, model, label}`. Writes nothing |
-| POST | `/api/reports/assist` | user, rate limited | Report intake assistant `{messages: [{role, content}]}`, up to 12 turns. Asks one question at a time, then offers a draft description the reporter may accept. Returns `{reply, draft, source, model}`. Writes nothing; nothing is filed. Without a cloud key: 503 |
 | GET | `/api/alerts/push` | – | `{enabled, public_key}`. Push is off unless VAPID keys are set |
 | POST | `/api/alerts/push-subscriptions` | user | Subscribe this browser `{endpoint (https), keys: {p256dh, auth}}` |
 | POST | `/api/alerts/push-subscriptions/unsubscribe` | user | Remove this browser's subscription `{endpoint}` |

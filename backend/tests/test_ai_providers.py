@@ -226,3 +226,21 @@ def test_classify_body_size_capped(client, user_headers):
     r = client.post("/api/reports/classify", content=b'{"description": "' + b"a" * 20_000 + b'"}',
                     headers={**user_headers, "Content-Type": "application/json"})
     assert r.status_code == 413
+
+
+# ------------------------------------------------------------------ drafting rules
+def test_no_written_description_skips_the_model(fake):
+    # The text model cannot read photos, so a photo-only report must not be sent to it.
+    chain = ProviderChain([NebiusProvider(fake.base, "MiniMaxAI/MiniMax-M3.1-Flash", api_key=KEY)])
+    c = chain.classify("   ", [JPEG])
+    assert fake.chat_calls() == []
+    assert (c.category, c.subcategory, c.confidence, c.source) == ("other", "other", 0.0, "heuristic")
+    assert "photos" in (c.fallback_reason or "")
+
+
+def test_only_flash_models_are_used(monkeypatch):
+    from app.services.ai import nebius_models
+    assert Settings(_env_file=None).nebius_model == nebius_models.DEFAULT_MODEL == "MiniMaxAI/MiniMax-M3.1-Flash"
+    assert Settings(_env_file=None, nebius_model="deepseek-ai/DeepSeek-V4.1-Flash-1017").nebius_model == "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    assert Settings(_env_file=None, nebius_model="Qwen/Qwen3-30B-A3B-Instruct-2507").nebius_model == "MiniMaxAI/MiniMax-M3.1-Flash"
+    assert Settings(_env_file=None, nebius_model="openai/gpt-oss-120b").nebius_model == "MiniMaxAI/MiniMax-M3.1-Flash"

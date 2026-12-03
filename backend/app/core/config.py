@@ -1,4 +1,5 @@
 import json
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -6,6 +7,8 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from app.services.ai import nebius_models
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
@@ -55,7 +58,7 @@ class Settings(BaseSettings):
     ai_cloud_order: Annotated[list[CloudProviderName], NoDecode] = ["nebius"]
     nebius_api_key: str | None = None
     nebius_api_base: str = "https://api.tokenfactory.nebius.com/v1"
-    nebius_model: str = "MiniMaxAI/MiniMax-M3.1-Flash"  # see app/services/ai/nebius_models.py
+    nebius_model: str = nebius_models.DEFAULT_MODEL  # Flash models only, see app/services/ai/nebius_models.py
     nebius_vision: bool = False
     classify_rate_limit_per_minute: int = 20
     classify_max_body_bytes: int = 16_384
@@ -97,6 +100,15 @@ class Settings(BaseSettings):
     graph_path: Path = BACKEND_DIR / "data" / "manhattan_graph.json"
 
     demo_mode: bool = True
+
+    @field_validator("nebius_model", mode="after")
+    @classmethod
+    def only_flash_models(cls, value: str) -> str:
+        if nebius_models.is_allowed(value):
+            return value
+        logging.getLogger("app.core.config").warning(
+            "NEBIUS_MODEL %s is not an allowed Flash model; using %s", value, nebius_models.DEFAULT_MODEL)
+        return nebius_models.DEFAULT_MODEL
 
     @field_validator("cors_origins", "ai_cloud_order", mode="before")
     @classmethod

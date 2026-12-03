@@ -16,6 +16,9 @@
   - _Requirements: 3.1, 3.2_
 - [x] 6. Confidence scoring with explanations
   - _Requirements: 4.1, 4.2_
+- [x] 12. Drafting without questions: one sentence required, suggestion on the category step, no model call without text, Flash models only, question assistant removed
+  - `services/ai/classifier.py` (`no_text_result`), `services/ai/nebius_models.py`, `services/ai/prompts.py`
+  - _Requirements: 2.1, 2.5, 2.6_
 - [x] 7. Report form: search and *Use my location* first, photos, voice, suggestion, duplicate step
   - Description hint asks what blocks access, who it affects and the exact spot
   - _Requirements: 1.1, 1.2, 1.4, 2.4_

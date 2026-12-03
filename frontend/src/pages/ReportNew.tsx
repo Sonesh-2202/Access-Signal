@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Badge, SeverityMark } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
 import { Field, Input, Select, Textarea } from '@/components/common/Field'
-import { ReportAssistant } from '@/components/reports/ReportAssistant'
 import { PhotoSourceButtons } from '@/components/common/PhotoSourceButtons'
 import { Icon } from '@/components/common/Icon'
 import { Skeleton } from '@/components/common/Skeleton'
@@ -54,9 +53,6 @@ export default function ReportNew() {
   /** A translation the reporter chose to file. It is sent only while the description still matches it. */
   const [translation, setTranslation] = useState<TranslationRecord | null>(null)
 
-  const [draft, setDraft] = useState<Classification | null>(null)
-  const [drafting, setDrafting] = useState(false)
-  const [draftError, setDraftError] = useState<Error | null>(null)
 
   const [suggestion, setSuggestion] = useState<Classification | null>(null)
   const [classifying, setClassifying] = useState(false)
@@ -89,7 +85,8 @@ export default function ReportNew() {
     [photos, voice],
   )
   const uploading = photos.some((p) => p.status === 'uploading') || voice?.status === 'uploading'
-  const hasContent = description.trim().length > 0 || evidenceIds.length > 0
+  // The category suggestion reads text only, so a report needs a sentence before it can be checked.
+  const hasWords = description.trim().length >= 10
 
   // ------------------------------------------------------------ evidence
   function addPhotos(files: FileList | null) {
@@ -122,32 +119,6 @@ export default function ReportNew() {
       .catch(() => setVoice((v) => (v ? { ...v, status: 'error' } : v)))
   }
 
-  // ------------------------------------------------------------ draft
-  // Runs only when the user asks. It uses the same schema-checked classifier as the category
-  // step, because the chat replies in free text and can't reliably fill category fields.
-  async function draftReport() {
-    setDrafting(true)
-    setDraftError(null)
-    try {
-      setDraft(await api.classify(description, evidenceIds))
-    } catch (e) {
-      setDraftError(e as Error)
-    } finally {
-      setDrafting(false)
-    }
-  }
-
-  /** Copies the draft's category into the form. The summary only fills an empty description. */
-  function useDraft() {
-    if (!draft) return
-    setCategory(draft.category)
-    setSubcategory(draft.subcategory)
-    setSuggestion(draft)
-    if (!description.trim()) setDescription(draft.summary)
-    setDraft(null)
-    announce(`Draft applied: ${subLabel(t, draft.category, draft.subcategory)}. Check the details before you send.`)
-  }
-
   // ------------------------------------------------------------ classification
   async function classify() {
     setClassifying(true)
@@ -166,6 +137,12 @@ export default function ReportNew() {
       setClassifying(false)
     }
   }
+
+  useEffect(() => {
+    if (step === 2 && !suggestion && !classifying && hasWords) void classify()
+    // Runs when the step opens, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
 
   // ------------------------------------------------------------ duplicates + submit
   useEffect(() => {
@@ -203,7 +180,7 @@ export default function ReportNew() {
     }
   }
 
-  const canNext = [inArea, hasContent && !uploading, !!category && !!subcategory, true][step]
+  const canNext = [inArea, hasWords && !uploading, !!category && !!subcategory, true][step]
   const subs = t?.categories.find((c) => c.key === category)?.subcategories ?? []
 
   return (
@@ -323,44 +300,9 @@ export default function ReportNew() {
                 setTranslation(record)
               }} />
             )}
-            <ReportAssistant onUseDraft={(t) => setDescription(t)} />
-            {!hasContent && <p className="text-sm text-muted">Add a description, photo or voice note to continue.</p>}
-
-            <div className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <p className="max-w-prose text-sm text-muted">
-                  Optional. Drafts a category and one-line summary from what you wrote and attached. Nothing is filed, and you can edit every field.
-                </p>
-                <Button variant="secondary" size="sm" disabled={!hasContent || uploading} busy={drafting} onClick={draftReport}>
-                  Draft this report
-                </Button>
-              </div>
-              {draftError && <ErrorNote error={draftError} />}
-              {draft && (
-                <section aria-labelledby="draft-h" className="fade-up border border-rule bg-paper-raised p-2">
-                  <p className="meta">Draft, not filed</p>
-                  <h2 id="draft-h" className="mt-0.5 font-sans text-base font-medium">
-                    {subLabel(t, draft.category, draft.subcategory)}
-                  </h2>
-                  <p className="mt-0.5 text-sm">{draft.summary}</p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    <Badge tone={isModelSource(draft.source) ? 'ink' : 'outline'}>{aiSourceLabel(draft.source)}</Badge>{' '}
-                    Your report is only sent when you press Send on the last step.
-                  </p>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    <Button variant="primary" size="sm" onClick={useDraft}>
-                      Use these details
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
-                      Discard
-                    </Button>
-                  </div>
-                </section>
-              )}
-            </div>
+            {!hasWords && <p className="text-sm text-muted">Write one sentence about the barrier to continue. Photos are optional.</p>}
           </div>
         )}
-
         {step === 2 && (
           <div className="mt-3 flex flex-col gap-3">
             <div className="border border-hair bg-paper-raised p-2">
@@ -371,7 +313,7 @@ export default function ReportNew() {
 
                 </div>
                 <Button onClick={classify} busy={classifying} variant={suggestion ? 'ghost' : 'secondary'}>
-                  {suggestion ? 'Ask again' : 'Suggest category'}
+                  {suggestion ? 'Check again' : 'Suggest category'}
                 </Button>
               </div>
               {classifying && (

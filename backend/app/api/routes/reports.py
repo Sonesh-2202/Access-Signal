@@ -16,8 +16,6 @@ from app.schemas import (
     ClassifyIn,
     DuplicateCandidate,
     DuplicateCheckIn,
-    ReportAssistIn,
-    ReportAssistOut,
     ReportCreate,
     ReportDetail,
     ReportPage,
@@ -26,7 +24,7 @@ from app.schemas import (
     TranslateOut,
 )
 from app.services import issues as issue_service
-from app.services.ai import report_assist, translate as translate_service
+from app.services.ai import translate as translate_service
 from app.services.ai.tiers import AIUnavailableError, normalise_language
 from app.services import places as place_service
 from app.services.ai.classifier import ImageInput, classify
@@ -91,20 +89,6 @@ def check_duplicates(body: DuplicateCheckIn, db: Session = Depends(get_db)):
     return [DuplicateCandidate(report=report_summary(c.report), distance_m=c.distance_m,
                                text_similarity=c.text_similarity, category_match=c.category_match, score=c.score)
             for c in found]
-
-
-@router.post("/assist", response_model=ReportAssistOut)
-def assist_report_intake(body: ReportAssistIn, _: User = Depends(current_user),
-                         _limit: None = Depends(text_ai_limit)) -> ReportAssistOut:
-    """One turn of the report intake assistant: a question back, or a draft description. Read-only.
-    Nothing is filed. The reporter reviews the draft and submits the normal form."""
-    try:
-        return report_assist.assist_report(body)
-    except AIUnavailableError as e:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e)) from None
-    except ValueError:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            "The assistant could not write a reply. Try rephrasing.") from None
 
 
 @router.post("/translate", response_model=TranslateOut)

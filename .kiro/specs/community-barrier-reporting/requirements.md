@@ -27,14 +27,18 @@ People who rely on ramps, elevators, curb cuts and crossings report what is brok
 
 ### Requirement 2: Suggest a category
 
+The reporter writes one sentence and continues. No questions are asked.
+
 **User story:** As a reporter, I want a suggested category, so that I don't have to learn the city's taxonomy.
 
 #### Acceptance criteria
 
-1. WHEN the user presses *Suggest category* THE SYSTEM SHALL send the text to the Nebius tier and accept the answer only if it matches the JSON schema and the taxonomy.
+1. WHEN the category step opens THE SYSTEM SHALL send the written description to the Nebius Flash model once and accept the answer only if it matches the JSON schema and the taxonomy. The reporter can press *Check again*.
 2. IF the Nebius tier is unavailable, over quota or returns invalid output THEN THE SYSTEM SHALL answer with keyword rules and show *Keyword rules, AI offline* with the reason.
 3. THE SYSTEM SHALL label every suggestion with its source and model name.
 4. THE SYSTEM SHALL NOT file or change a report from model output; the reporter accepts or edits the suggestion.
+5. WHEN the description has no written text THE SYSTEM SHALL NOT call a model, and SHALL ask for one sentence. Photos are not read by the text model.
+6. WHERE a suggestion is shown THE SYSTEM SHALL pre-fill the category, and the reporter may change it.
 
 ### Requirement 3: Detect duplicates
 

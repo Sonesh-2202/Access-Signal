@@ -5,8 +5,6 @@ import type {
   BriefingReply,
   DescribeReply,
   PolishReply,
-  ReportAssistReply,
-  ReportAssistTurn,
   AlertCorridor,
   AlertCorridorInput,
   TripBrief,
@@ -490,8 +488,6 @@ export const api = {
     opts?: { origin?: [number, number]; origin_label?: string; start_place_id?: string; end_place_id?: string },
   ) => request<DescribeReply>('POST', '/api/routing/describe', { body: { text, ...opts } }),
   // AI assistants. All read-only: each returns text or a draft, and the person decides what happens next.
-  reportAssist: (messages: ReportAssistTurn[]) =>
-    request<ReportAssistReply>('POST', '/api/reports/assist', { body: { messages } }),
   corridorBriefing: (id: string) => request<BriefingReply>('POST', `/api/alerts/corridors/${id}/briefing`),
   polishIssueNudge: (id: string, message: string) =>
     request<PolishReply>('POST', `/api/issues/${id}/nudge/polish`, { body: { message } }),

@@ -401,22 +401,6 @@ class DescribeIn(BaseModel):
 
 # ---------------------------------------------------------------- AI assistants
 # Every assistant below is read-only. A person confirms any change, and the server never acts on model output alone.
-class AssistMessage(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=600)
-
-
-class ReportAssistIn(BaseModel):
-    messages: list[AssistMessage] = Field(min_length=1, max_length=12)
-
-
-class ReportAssistOut(BaseModel):
-    reply: str  # the next question, or a short reply to the reporter
-    draft: str | None  # a draft description the reporter may accept or edit. Nothing is filed.
-    source: Literal["nebius"] | None
-    model: str | None
-
 
 class BriefingOut(BaseModel):
     text: str  # a short spoken-style summary of the trip brief. The brief itself is unchanged.

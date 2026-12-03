@@ -85,48 +85,6 @@ def test_unknown_place_id_is_ignored_and_the_name_must_resolve(client, db, grid,
     assert r.json()["route"]["status"] == "planned"
 
 
-# ------------------------------------------------------------------ report intake
-
-def test_report_intake_asks_a_question_and_writes_nothing(client, db, ai, user_headers):
-    ai.reply = {"reply": "Which ramp is blocked, and where is it?", "draft": None}
-    before = _count_reports_and_issues(db)
-    r = client.post("/api/reports/assist", headers=user_headers,
-                    json={"messages": [{"role": "user", "content": "There is a blocked ramp"}]})
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["reply"] == "Which ramp is blocked, and where is it?"
-    assert body["draft"] is None
-    assert body["source"] == "nebius"
-    assert _count_reports_and_issues(db) == before
-
-
-def test_report_intake_returns_a_draft_for_the_reporter_to_review(client, db, ai, user_headers):
-    ai.reply = {"reply": "Please review this draft before filing.",
-                "draft": "The curb ramp on the north side is blocked by a parked delivery truck."}
-    r = client.post("/api/reports/assist", headers=user_headers,
-                    json={"messages": [{"role": "user", "content": "curb ramp, truck parked on it"}]})
-    assert r.status_code == 200, r.text
-    assert r.json()["draft"].startswith("The curb ramp")
-
-
-def test_report_intake_rejects_a_reply_that_is_not_the_schema(client, db, ai, user_headers):
-    ai.reply = {"reply": "ok", "draft": None, "extra": "not allowed"}
-    r = client.post("/api/reports/assist", headers=user_headers,
-                    json={"messages": [{"role": "user", "content": "blocked ramp"}]})
-    assert r.status_code == 422
-
-
-def test_report_intake_needs_cloud_ai(client, user_headers):
-    r = client.post("/api/reports/assist", headers=user_headers,
-                    json={"messages": [{"role": "user", "content": "blocked ramp"}]})
-    assert r.status_code == 503
-
-
-def test_report_intake_needs_sign_in(client):
-    r = client.post("/api/reports/assist", json={"messages": [{"role": "user", "content": "blocked ramp"}]})
-    assert r.status_code in (401, 403)
-
-
 # ------------------------------------------------------------------ trip briefing
 
 def _saved_corridor(db, email: str) -> SavedCorridor:

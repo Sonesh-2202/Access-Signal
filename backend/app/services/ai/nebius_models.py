@@ -35,14 +35,16 @@ class NebiusModel:
 DEFAULT_MODEL = "MiniMaxAI/MiniMax-M3.1-Flash"
 
 CATALOG: tuple[NebiusModel, ...] = (
-    NebiusModel("Qwen/Qwen3-30B-A3B-Instruct-2507", "cheapest", 0.10, 0.30, 30.5, 262),
-    NebiusModel("google/gemma-3-27b-it", "cheapest", 0.10, 0.30, 27, 110),
-    NebiusModel("openai/gpt-oss-120b", "low-cost", 0.15, 0.60, 120, 131),
     NebiusModel("MiniMaxAI/MiniMax-M3.1-Flash", "flash", 0.15, 0.60, 428, 1049),
     NebiusModel("deepseek-ai/DeepSeek-V4.1-Flash-1017", "flash", 0.30, 1.20, 763, 1048),
 )
 
 _BY_ID = {m.id: m for m in CATALOG}
+
+
+def is_allowed(model_id: str) -> bool:
+    """Only Flash models are used: the cheap, fast tier that was checked for classification output."""
+    return model_id in _BY_ID
 
 
 def lookup(model_id: str) -> NebiusModel | None:
