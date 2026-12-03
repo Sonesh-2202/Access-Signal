@@ -323,7 +323,7 @@ export const HOTSPOTS: Hotspot[] = HOTSPOT_SEEDS.map(([id, label, lat, lng, r, s
 /* ------------------------------------------------------------------ aggregates */
 
 export const OVERVIEW: Overview = {
-  open_reports: REPORTS.filter((r) => r.status === 'open').length, // 42
+  open_reports: REPORTS.filter((r) => r.status === 'open').length, // 58
   critical_open: REPORTS.filter((r) => r.status === 'open' && r.severity_score >= 0.85).length,
   resolved_total: 612,
   reports_last_30d: 318,

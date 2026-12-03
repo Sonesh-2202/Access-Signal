@@ -18,7 +18,6 @@ import { fitTo, MapView } from '@/components/map/MapView'
 import { addReportLayers, set3D, setData } from '@/components/map/layers'
 import { PerspectiveToggle } from '@/components/map/PerspectiveToggle'
 import { placeMarkers, syncReportMarkers } from '@/components/map/pulseMarkers'
-import { DEMO_TRIPS } from '@/data/mockManhattanData'
 import { prefersReducedMotion } from '@/utils/webgl'
 import { useAsync, useDocumentTitle } from '@/hooks/useAsync'
 import { ApiError, api } from '@/services/api'
@@ -215,11 +214,6 @@ export default function RoutePlanner() {
     announce(next ? '3D street perspective on' : 'Flat map view')
   }
 
-  function tryTrip(t: (typeof DEMO_TRIPS)[number]) {
-    setFrom(t.from)
-    setTo(t.to)
-    run(t.from, t.to)
-  }
 
   function onReady(map: MLMap) {
     mapRef.current = map

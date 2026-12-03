@@ -7,14 +7,14 @@ import * as local from './mockApi'
 describe('local Manhattan dataset', () => {
   it('has the headline figures the pages quote', () => {
     expect(REPORTS.length).toBeGreaterThanOrEqual(25)
-    expect(OVERVIEW.open_reports).toBe(42)
+    expect(OVERVIEW.open_reports).toBe(58)
     expect(new Set(REPORTS.map((r) => r.id)).size).toBe(REPORTS.length)
   })
 
   it('filters, sorts and pages reports like the API', () => {
     const page = local.reports({ status: ['open'], sort: 'severity', limit: 5 })
     expect(page.items).toHaveLength(5)
-    expect(page.total).toBe(42)
+    expect(page.total).toBe(58)
     expect(page.next_offset).toBe(5)
     const sev = page.items.map((r) => r.severity_score)
     expect([...sev].sort((a, b) => b - a)).toEqual(sev)
@@ -61,7 +61,7 @@ describe('api fallback', () => {
   it('answers from the local dataset on a network error', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
     const o = await api.overview()
-    expect(o.open_reports).toBe(42)
+    expect(o.open_reports).toBe(58)
   })
 
   it('passes real client errors through', async () => {

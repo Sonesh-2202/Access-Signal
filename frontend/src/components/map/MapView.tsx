@@ -3,7 +3,7 @@ import maplibregl, { type Map as MLMap } from 'maplibre-gl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cx } from '@/utils/cx'
 import { hasWebGL, prefersReducedMotion } from '@/utils/webgl'
-import { MANHATTAN, MAX_BOUNDS, mapStyle } from './config'
+import { MANHATTAN, mapStyle } from './config'
 
 interface Props {
   label: string

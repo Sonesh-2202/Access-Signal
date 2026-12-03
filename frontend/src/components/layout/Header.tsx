@@ -22,7 +22,7 @@ export function Header() {
   const [menu, setMenu] = useState(false)
   const loc = useLocation()
   const nav = useNavigate()
-  const [unread, setUnread] = useState(0)
+  const [, setUnread] = useState(0)
   useEffect(() => {
     if (!user) return setUnread(0)
     api

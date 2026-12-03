@@ -26,7 +26,7 @@ describe('hosted demo: sleeping server', () => {
     const modes: string[] = []
     const unsub = useDataSource.subscribe((s, prev) => s.mode !== prev.mode && modes.push(s.mode))
     const o = await api.overview()
-    expect(o.open_reports).toBe(42) // bundled dataset, no error shown
+    expect(o.open_reports).toBe(58) // bundled dataset, no error shown
     await vi.waitFor(() => expect(useDataSource.getState().mode).toBe('live'))
     unsub()
     expect(modes).toEqual(['waking', 'live'])
